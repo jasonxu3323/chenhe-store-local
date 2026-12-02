@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="data:,">
+<title>斜杠青年账号发卡站（公开展示版）</title>
+<style>
+:root{
+  --bg:#faf7f1; --bg2:#f3eee4; --card:#ffffff; --ink:#1e1b26; --muted:#6b6577; --faint:#9a94a8;
+  --purple:#6d28d9; --purple-dark:#5b21b6; --purple-soft:#ede9fe; --purple-line:#ddd0fa;
+  --line:#e9e2d6; --amber:#92400e; --amber-bg:#fef3c7;
+  --radius:14px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:132px}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,-apple-system,sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--purple);text-decoration:none}
+button,input{font:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+
+/* top bar */
+.topbar{position:sticky;top:0;z-index:30;background:rgba(250,247,241,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;gap:14px;padding:12px 0}
+.brand{font-weight:800;font-size:18px;letter-spacing:.02em;white-space:nowrap}
+.brand span{color:var(--purple)}
+.topnav{margin-left:auto;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.topnav a{padding:8px 12px;min-height:36px;display:inline-flex;align-items:center;border-radius:999px;color:var(--ink);font-size:14px;font-weight:600}
+.topnav a:hover{background:var(--purple-soft);color:var(--purple-dark)}
+
+/* hero */
+.hero{padding:34px 0 8px}
+.hero h1{font-size:clamp(28px,5vw,42px);line-height:1.15;margin:0 0 10px;font-weight:900;letter-spacing:-.01em}
+.hero h1 em{font-style:normal;color:var(--purple)}
+.hero p.lead{margin:0;color:var(--muted);font-size:16px;max-width:640px}
+.notice{margin-top:18px;background:#fff;border:1.5px solid var(--purple);border-radius:12px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start}
+.notice .dot{flex:0 0 auto;width:28px;height:28px;border-radius:50%;background:var(--purple);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;margin-top:1px}
+.notice p{margin:0;font-size:15px;font-weight:700}
+.notice small{display:block;font-weight:400;color:var(--muted);margin-top:2px;font-size:13.5px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13.5px;color:var(--muted)}
+.stat b{color:var(--ink);font-size:16px;margin-right:4px}
+
+/* index */
+.indexbar{position:sticky;top:57px;z-index:20;background:var(--bg);padding:14px 0 10px}
+.index-title{font-size:13px;font-weight:700;color:var(--faint);letter-spacing:.08em;margin-bottom:8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:8px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:700;font-size:14px;cursor:pointer}
+.chip:hover{border-color:var(--purple);color:var(--purple-dark)}
+.chip .n{background:var(--purple-soft);color:var(--purple-dark);font-size:12px;font-weight:800;border-radius:999px;padding:1px 8px}
+.chip.tut{background:var(--purple);border-color:var(--purple);color:#fff}
+.chip.tut .n{background:rgba(255,255,255,.25);color:#fff}
+
+/* tools */
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 4px}
+.search{flex:1 1 240px;display:flex;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.search input{border:0;outline:0;flex:1;min-height:42px;background:transparent;font-size:15px}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.fbtn{min-height:42px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:14px;cursor:pointer;color:var(--muted)}
+.fbtn.on{background:var(--purple);border-color:var(--purple);color:#fff}
+.empty{display:none;background:#fff;border:1px dashed var(--purple-line);border-radius:12px;padding:28px;text-align:center;color:var(--muted);margin:16px 0}
+
+/* sections */
+section.series{padding:26px 0 6px}
+.sec-head{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:16px}
+.sec-head h2{margin:0;font-size:24px;font-weight:900}
+.sec-head .count{color:var(--purple);font-weight:800;font-size:14px}
+.sec-head p{margin:0;color:var(--muted);font-size:14px;flex:1 1 260px}
+.sec-head .back{font-size:13px;font-weight:700;white-space:nowrap}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.pcard{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:8px}
+.pcard:hover{border-color:var(--purple-line);box-shadow:0 6px 20px rgba(109,40,217,.07)}
+.p-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.p-name{font-weight:800;font-size:15.5px;line-height:1.45}
+.badge{flex:0 0 auto;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--purple-soft);color:var(--purple-dark)}
+.badge.done{background:#dcfce7;color:#166534}
+.badge.card{background:#ffedd5;color:#9a3412}
+.p-desc{font-size:13.5px;color:var(--muted);margin:0;flex:1}
+.p-sub{font-size:12.5px;color:var(--faint);margin:0}
+.p-price{margin-top:4px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.price{font-size:22px;font-weight:900;color:var(--purple-dark)}
+.ref{font-size:12px;font-weight:700;color:var(--amber);background:var(--amber-bg);border-radius:6px;padding:2px 7px}
+.anchor-note{font-size:12px;color:#15803d;font-weight:700}
+
+/* tutorials */
+.tutorials{margin-top:34px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px 20px}
+.tutorials h2{margin:0 0 6px;font-size:24px;font-weight:900}
+.tutorials>p{margin:0 0 16px;color:var(--muted);font-size:14.5px}
+.tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.tcard{border:1px solid var(--line);border-radius:12px;padding:15px;background:var(--bg)}
+.tcard .no{font-size:12px;font-weight:800;color:var(--purple);letter-spacing:.06em}
+.tcard h3{margin:4px 0 6px;font-size:15.5px}
+.tcard p{margin:0;font-size:13.5px;color:var(--muted)}
+
+.how{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.how div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.how b{display:block;margin-bottom:4px;font-size:15px}
+.how p{margin:0;font-size:13.5px;color:var(--muted)}
+
+footer{margin-top:36px;border-top:1px solid var(--line);padding:22px 0 40px;color:var(--muted);font-size:13.5px}
+footer b{color:var(--ink)}
+@media(max-width:640px){
+  .topnav{display:none}
+  html{scroll-padding-top:110px}
+  .indexbar{top:53px}
+  .grid{grid-template-columns:1fr 1fr;gap:10px}
+  .pcard{padding:13px}
+  .p-name{font-size:14px}
+  .price{font-size:19px}
+  .tgrid{grid-template-columns:1fr}
+}
+@media(max-width:400px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">斜杠青年<span>账号发卡站</span></div>
+    <nav class="topnav" aria-label="系列导航">
+      <a href="#gpt">GPT</a><a href="#claude">Claude</a><a href="#muse">Muse</a><a href="#grok">Grok</a><a href="#gemini">Gemini</a><a href="#tiktok">TikTok</a><a href="#tools">开发工具</a><a href="#tutorials">使用教程</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <h1>海外 AI 账号与会员，<em>按系列选购</em></h1>
+    <p class="lead">GPT、Claude、Muse、Grok、Gemini、TikTok 与开发工具，共 7 个系列 30 件商品。代充、卡密、成品号三种交付方式，价格与完整店铺同步。</p>
+    <div class="notice" role="note">
+      <div class="dot">!</div>
+      <p>本页为公开展示，下单请到店主空间内的完整店铺。
+        <small>本页只展示商品目录与价格，不提供注册、付款和查单功能。完整店铺内可下单、付款并在订单中查看发货内容与配套教程。</small>
+      </p>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>7</b>个系列</div>
+      <div class="stat"><b>30</b>件商品</div>
+      <div class="stat"><b>3</b>种交付：代充 / 卡密 / 成品号</div>
+      <div class="stat"><b>8</b>篇使用教程（完整版在店内）</div>
+    </div>
+  </div>
+
+  <div class="indexbar" id="index">
+    <div class="index-title">系列索引 · 点一下跳到对应区块</div>
+    <div class="chips">
+      <a class="chip" href="#gpt">GPT 系列 <span class="n">5 件</span></a>
+      <a class="chip" href="#claude">Claude 系列 <span class="n">3 件</span></a>
+      <a class="chip" href="#muse">Muse 系列 <span class="n">5 件</span></a>
+      <a class="chip" href="#grok">Grok 系列 <span class="n">5 件</span></a>
+      <a class="chip" href="#gemini">Gemini 系列 <span class="n">2 件</span></a>
+      <a class="chip" href="#tiktok">TikTok 系列 <span class="n">9 件</span></a>
+      <a class="chip" href="#tools">开发工具 <span class="n">1 件</span></a>
+      <a class="chip tut" href="#tutorials">使用教程 <span class="n">8 篇</span></a>
+    </div>
+    <div class="tools">
+      <label class="search"><input id="q" type="search" placeholder="搜索商品，如 Plus、成品号、千粉…" aria-label="搜索商品"></label>
+      <div class="filters" role="group" aria-label="按交付方式筛选">
+        <button class="fbtn on" data-f="all">全部</button>
+        <button class="fbtn" data-f="代充">代充</button>
+        <button class="fbtn" data-f="卡密">卡密</button>
+        <button class="fbtn" data-f="成品号">成品号</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="empty" id="empty">没有符合条件的商品，换个关键词或交付方式试试。</div>
+  <div id="catalog"></div>
+
+  <section class="tutorials" id="tutorials">
+    <h2>使用教程</h2>
+    <p>每件商品发货后，订单里会附上对应教程。以下为教程目录与简介，完整教程在完整店铺的教程中心内（含发货格式示意与逐步登录说明）。</p>
+    <div class="tgrid" id="tgrid"></div>
+  </section>
+
+  <div class="how">
+    <div><b>代充怎么交付</b><p>下单时按提示提供需要充值的账号信息，店主按单采购充值，到账后在订单中确认。</p></div>
+    <div><b>卡密怎么交付</b><p>付款确认后订单中直接显示卡密内容，按「卡密通用教程」到对应官网兑换即可。</p></div>
+    <div><b>成品号怎么交付</b><p>发货内容为账号信息一组，按对应教程首次登录并尽快修改密码、绑定自己的验证方式。</p></div>
+  </div>
+
+  <footer>
+    <p><b>斜杠青年账号发卡站（公开展示版）</b> · 本页为公开展示，下单请到店主空间内的完整店铺。</p>
+    <p>标「参考价」的商品为参考售价，最终以完整店铺内标价为准；未标「参考价」的为已核货源锚点的定版价格。商品目录共 7 个系列 30 件，与完整店铺保持一致。</p>
+  </footer>
+</main>
+
+<script>
+var SERIES = [
+ {id:"gpt", name:"GPT 系列", desc:"ChatGPT Plus / Pro / Team 代充，另有 GPT Go 月卡。", items:[
+   {n:"ChatGPT Plus 代充", t:"代充", p:145, a:1, d:"充到你自己的账号上，月卡，适合长期自用。"},
+   {n:"ChatGPT Plus 充值卡密", t:"卡密", p:146, d:"发卡密，自行到官网兑换充值。"},
+   {n:"GPT Pro 5X 代充", t:"代充", p:690, d:"Pro 5 倍用量档位代充，重度使用选这档。"},
+   {n:"GPT Team 5X 母号代充", t:"代充", p:1050, d:"Team 5 倍用量母号代充。"},
+   {n:"GPT Go 充值月卡", t:"卡密", p:50, d:"入门档月卡，轻度使用够用。"}
+ ]},
+ {id:"claude", name:"Claude 系列", desc:"Claude Pro 直充、Max 5x 与 Pro 成品号。", items:[
+   {n:"Claude Pro 直充月卡", t:"代充", p:169, a:1, d:"直充到你的账号，月卡。"},
+   {n:"Claude Max 5x", t:"代充", p:829, a:1, d:"Max 5 倍用量档，长上下文与高频使用。"},
+   {n:"Claude Pro 成品号", t:"成品号", p:199, d:"直接买账号，登录即用，首登后改密。"}
+ ]},
+ {id:"muse", name:"Muse 系列", desc:"邀请码、邀请助力与不同 Token 量的成品号，价格已核货源锚点。", items:[
+   {n:"Muse 邀请码（自助邀请）", t:"卡密", p:4.9, a:1, d:"拿到邀请码后按教程自助完成邀请。"},
+   {n:"Muse 邀请助力（代刷 1 次）", t:"代充", p:9.9, a:1, d:"代为完成 1 次邀请助力，不用自己操作。"},
+   {n:"Muse 成品号 · 10 亿 Token（质保首登）", t:"成品号", p:9.9, a:1, d:"10 亿 Token 成品号，质保首次登录。"},
+   {n:"Muse 成品号 · 280–310 亿 Token", t:"成品号", p:19.9, a:1, d:"大 Token 量成品号，重度使用更耐用。"},
+   {n:"Muse 100 亿 Token 助力卡密", t:"卡密", p:19.9, a:1, d:"100 亿 Token 助力卡密，自行兑换。"}
+ ]},
+ {id:"grok", name:"Grok 系列", desc:"从 Plus 到 Ultra 四档代充，另有三合一月卡。", items:[
+   {n:"Grok Plus", t:"代充", p:79, a:1, d:"入门档代充，先体验再升级。"},
+   {n:"SuperGrok", t:"代充", p:135, a:1, d:"Super 档代充，日常高频使用。"},
+   {n:"Grok Premium", t:"代充", p:210, d:"Premium 档代充，用量与优先级更高。"},
+   {n:"Grok Ultra", t:"代充", p:1400, d:"顶配 Ultra 档代充。"},
+   {n:"Grok · X · Cursor 三合一 Premium 月卡", t:"卡密", p:130, d:"三项合一的 Premium 月卡，一卡多用。"}
+ ]},
+ {id:"gemini", name:"Gemini 系列", desc:"Gemini Pro 成品号与代充两种买法。", items:[
+   {n:"Gemini Pro 成品号", t:"成品号", p:15.9, a:1, d:"成品号直接登录使用，首登后改密。"},
+   {n:"Gemini Pro 代充", t:"代充", p:39, d:"充到你自己的账号上。"}
+ ]},
+ {id:"tiktok", name:"TikTok 系列", desc:"按注册时长、粉丝量与国家选号；国家为下单规格，下方小字为代表国家，更多国家在完整店铺内选规格。", items:[
+   {n:"TikTok 满月白号", t:"成品号", p:18, d:"注册满 1 个月白号，干净起步。", s:"代表国家：多国可选"},
+   {n:"TikTok 满 3 个月白号", t:"成品号", p:14.39, d:"注册满 3 个月白号。", s:"代表国家：多国可选"},
+   {n:"TikTok 满年白号", t:"成品号", p:21.13, d:"注册满 1 年白号，账龄更稳。", s:"代表国家：多国可选"},
+   {n:"TikTok 带作品下机号", t:"成品号", p:27.61, d:"带作品的下机号，有内容基础。", s:"代表国家：多国可选"},
+   {n:"TikTok 满月千粉号", t:"成品号", p:51.51, d:"注册满月、千粉，可直接开播带货门槛更低。", s:"代表国家：多国可选"},
+   {n:"TikTok 满年老白号千粉", t:"成品号", p:58.81, d:"满年老号 + 千粉，账龄与粉丝兼备。", s:"代表国家：多国可选"},
+   {n:"TikTok 美国满月白号", t:"成品号", p:20, d:"美国区满月白号。", s:"国家：美国"},
+   {n:"TikTok 美国满年老白号千粉", t:"成品号", p:60.64, d:"美国区满年老号 + 千粉。", s:"国家：美国"},
+   {n:"TikTok 印尼满月白号", t:"成品号", p:12.57, d:"印尼区满月白号。", s:"国家：印尼"}
+ ]},
+ {id:"tools", name:"开发工具", desc:"AI 编程常用工具会员。", items:[
+   {n:"Cursor Pro 积分月卡", t:"代充", p:119, a:1, d:"Cursor Pro 积分月卡，AI 编程主力工具。"}
+ ]}
+];
+
+var TUTS = [
+ ["Muse 成品号登录","发货账号信息各字段对应哪个输入框、首次登录步骤与质保首登说明。"],
+ ["Muse 邀请码使用","邀请码在哪里输入、邀请流程怎么走、失败时先检查什么。"],
+ ["Muse 邀请助力说明","下单后需要提供什么、助力进度怎么看、多久完成。"],
+ ["代充通用教程","代充前要准备的账号信息、充值期间注意事项与到账确认方法。"],
+ ["卡密通用教程","卡密格式长什么样、到哪里兑换、兑换报错的常见原因。"],
+ ["成品号通用教程","拿到账号后首登、改密码、绑验证的完整顺序。"],
+ ["TikTok 成品号首登","首登设备与网络注意、改密绑邮顺序、养号前几天怎么做。"],
+ ["通用售后说明","登录不上、额度异常等问题如何凭订单联系店主处理。"]
+];
+
+function fmt(p){ return "¥" + (p % 1 === 0 ? p.toLocaleString("zh-CN") : p.toFixed(2).replace(/0$/,"")); }
+function badgeCls(t){ return t==="成品号" ? "badge done" : (t==="卡密" ? "badge card" : "badge"); }
+
+var catalog = document.getElementById("catalog");
+SERIES.forEach(function(s){
+  var sec = document.createElement("section");
+  sec.className = "series"; sec.id = s.id; sec.dataset.name = s.name;
+  var head = '<div class="sec-head"><h2>'+s.name+'</h2><span class="count">'+s.items.length+' 件</span><p>'+s.desc+'</p><a class="back" href="#index">↑ 回到索引</a></div><div class="grid">';
+  var cards = s.items.map(function(it){
+    return '<article class="pcard" data-name="'+it.n+'" data-type="'+it.t+'">'
+      + '<div class="p-top"><div class="p-name">'+it.n+'</div><span class="'+badgeCls(it.t)+'">'+it.t+'</span></div>'
+      + '<p class="p-desc">'+it.d+'</p>'
+      + (it.s ? '<p class="p-sub">'+it.s+'</p>' : '')
+      + '<div class="p-price"><span class="price">'+fmt(it.p)+'</span>'
+      + (it.a ? '<span class="anchor-note">已核锚点价</span>' : '<span class="ref">参考价</span>')
+      + '</div></article>';
+  }).join("");
+  sec.innerHTML = head + cards + "</div>";
+  catalog.appendChild(sec);
+});
+
+var tg = document.getElementById("tgrid");
+tg.innerHTML = TUTS.map(function(t,i){
+  return '<div class="tcard"><div class="no">教程 0'+(i+1)+'</div><h3>'+t[0]+'</h3><p>'+t[1]+'</p></div>';
+}).join("");
+
+var q = document.getElementById("q"), curF = "all", empty = document.getElementById("empty");
+function apply(){
+  var kw = q.value.trim().toLowerCase(), any = false;
+  document.querySelectorAll(".pcard").forEach(function(c){
+    var ok = (curF==="all" || c.dataset.type===curF) && (!kw || c.dataset.name.toLowerCase().indexOf(kw)>-1 || c.textContent.toLowerCase().indexOf(kw)>-1);
+    c.style.display = ok ? "" : "none"; if(ok) any = true;
+  });
+  document.querySelectorAll("section.series").forEach(function(s){
+    var vis = s.querySelectorAll('.pcard:not([style*="none"])').length;
+    s.style.display = vis ? "" : "none";
+  });
+  empty.style.display = any ? "none" : "block";
+}
+q.addEventListener("input", apply);
+document.querySelectorAll(".fbtn").forEach(function(b){
+  b.addEventListener("click", function(){
+    document.querySelectorAll(".fbtn").forEach(function(x){x.classList.remove("on")});
+    b.classList.add("on"); curF = b.dataset.f; apply();
+  });
+});
+</script>
+</body>
+</html>
