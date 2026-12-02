@@ -1,0 +1,8 @@
+node_modules/
+.git/
+.env
+*.log
+_凭据/
+credentials*.json
+*.pyc
+__pycache__/

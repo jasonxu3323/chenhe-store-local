@@ -1,0 +1,26 @@
+<?svml using="@hypit/recipe@1"?>
+<sheet version="1">
+  /* 食养视频最小视觉配方：改这里即可统一换账号的视觉风格 */
+  film.vertical {
+    background: #1a1409;
+  }
+  /* 字幕：对齐账号实测——白色粗体大字 + 细描边，居中偏下，每帧一句，无花字/特效 */
+  caption.primary {
+    stack-order: 70; x: 0.5; y: 0.80; width: 0.90; height: 0.14;
+    anchor-x: center; anchor-y: bottom; align: center; block-align: end; inline-size: fixed;
+    wrap: word; max-lines: 2; max-words-per-line: 9; size: 72; line-height: 1.1; fill: #FFFFFF;
+    stroke-color: #1a1409; stroke-width: 4;
+    shadow-color: #000000; shadow-opacity: 0.55; shadow-x: 1; shadow-y: 2; shadow-blur: 4;
+    background: #00000000; padding: "0"; radius: 0;
+    karaoke: off;
+    cue-enter: none; cue-exit: none;
+    lead-frames: 0; tail-frames: 0; handoff: cut;
+  }
+  /* 大字排版：text-fine 配方可含 size/fill/stroke 等排版属性，
+     placement/stacking 由 text:Flow 出现处（z、align）负责 */
+  text.formula-title {
+    size: 88;
+    weight: 900;
+    fill: #FFF3C4;
+  }
+</sheet>

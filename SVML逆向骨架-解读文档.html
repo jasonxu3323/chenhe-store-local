@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SVML 逆向骨架 · 解读文档</title>
+<style>
+  :root{--ink:#1f2328;--sub:#57606a;--line:#e4e8ec;--bg:#f6f7f9;--card:#fff;--accent:#0969da;--warn:#9a6700;--ok:#1a7f37;--code:#f6f8fa}
+  *{box-sizing:border-box}
+  body{font-family:"微软雅黑","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink);margin:0;padding:30px 20px;line-height:1.65}
+  .wrap{max-width:1000px;margin:0 auto}
+  h1{font-size:24px;margin:0 0 4px}
+  h2{font-size:17px;margin:30px 0 10px;padding-left:10px;border-left:4px solid var(--accent)}
+  h3{font-size:14px;margin:18px 0 6px;color:var(--sub)}
+  .lead{color:var(--sub);font-size:13px;margin-bottom:22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:14px;box-shadow:0 1px 4px #00000008}
+  .verdict{background:#fff8e6;border:1px solid #f0d98c;border-radius:10px;padding:16px 20px;margin-bottom:20px}
+  .verdict b{color:#7a5600}
+  table{width:100%;border-collapse:collapse;font-size:13px;background:var(--card);border-radius:8px;overflow:hidden}
+  th{background:#1f2328;color:#fff;text-align:left;padding:9px 12px;font-weight:600}
+  td{padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:none}
+  code,.mono{font-family:Consolas,"Courier New",monospace}
+  code{background:var(--code);padding:1px 5px;border-radius:4px;font-size:12px;color:#0550ae}
+  pre{background:var(--code);border:1px solid var(--line);border-radius:8px;padding:14px;overflow:auto;font-size:12px;line-height:1.5;margin:8px 0}
+  pre code{background:none;padding:0;color:#24292f}
+  .tag{display:inline-block;font-size:11px;padding:2px 8px;border-radius:10px;margin-right:6px}
+  .t-hold{background:#fff1c9;color:var(--warn)}
+  .t-live{background:#daf3e2;color:var(--ok)}
+  .t-core{background:#dceaff;color:var(--accent)}
+  .flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;margin:12px 0}
+  .flow span{background:#eef4ff;border:1px solid #cfe0ff;border-radius:6px;padding:6px 10px}
+  .flow i{color:var(--accent);font-style:normal;font-weight:bold}
+  details{margin:10px 0;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+  summary{cursor:pointer;padding:10px 14px;font-size:13px;font-weight:600;color:var(--accent)}
+  details>div{padding:0 14px 14px}
+  .note{font-size:12px;color:var(--sub);margin-top:6px}
+  .kv{font-size:13px}
+  .kv b{display:inline-block;min-width:96px}
+  ul{margin:6px 0 6px 20px;padding:0}
+  li{margin:3px 0;font-size:13px}
+</style>
+</head>
+<body><div class="wrap">
+
+<h1>SVML 逆向骨架 · 解读文档</h1>
+<div class="lead">
+  原件：<code class="mono">04-SVML模板\食养视频模板.svml</code>（263 行，已过 hypit v0.3.3 官方 check，产出 88 个输出）<br>
+  配方：<code class="mono">recipes.svs</code>（字幕/大字视觉样式）　｜　整理：2026-11-20
+</div>
+
+<div class="verdict">
+  <b>它没被取代，是被搁置。</b> SVML 是「后期装配图纸」——把台词、画面、字幕、大字、配音按时间轴对位拼成片；我们的生产包是「前期施工图」——逐镜告诉 Muse 每一帧画面怎么出。两者是上下游，不是替代关系。<br>
+  <span class="tag t-hold">当前状态：搁置</span> 因为成品走了「无口播、不烧字幕、纯画面演示」路线，SVML 最值钱的机制（词→画面自动对位）没有口播就发挥不出来。一旦以后要加口播＋字幕，它立刻复活。
+</div>
+
+<h2>一、两者分工（一句话看清）</h2>
+<table>
+  <tr><th style="width:110px">维度</th><th>SVML 图纸</th><th>我们的生产包</th></tr>
+  <tr><td>管哪一层</td><td>后期装配：把素材按台词时间轴拼成片</td><td>前期生成：逐镜出画面（机位/料/锚点）</td></tr>
+  <tr><td>改什么</td><td>改一句台词，画面/字幕/大字时间自动重排</td><td>改一个锚（尺度/颜色/质感），重出那一镜</td></tr>
+  <tr><td>输入</td><td>旁白文案 + 素材（图/音频）</td><td>方子卡 + 参考图 + 规则锚</td></tr>
+  <tr><td>核心机制</td><td><b>锚在词上，不锚在秒上</b>（词级对齐→语义投影）</td><td><b>三无 agent 自足提示词</b>（不写跨镜指代）</td></tr>
+  <tr><td>产出</td><td>一条带字幕/大字/BGM/配音的完整片</td><td>6–7 段可复制的画面提示词 + 参考图</td></tr>
+  <tr><td>现状</td><td><span class="tag t-hold">搁置</span>无口播场景用不上</td><td><span class="tag t-live">主力</span>已迭代到 v2.2.1 + 无分镜实验版</td></tr>
+</table>
+<div class="note">⚠️ 常见误解：「SVML 过时了」不对。它是被我们的<b>交付形态选择</b>（无口播）绕开了，不是被技术淘汰。</div>
+
+<h2>二、SVML 的核心机制（这才是逆向出来的值钱东西）</h2>
+<p style="font-size:13px">一句话：<b>画面和字幕不写死在"第几秒"，而是绑在"哪句词的哪个范围"上</b>。改稿、换配音后，时间窗自动跟着台词移动。</p>
+<div class="flow">
+  <span>① Script 里用 <code>@{名}...{@/名}</code> 圈出台词范围</span><i>→</i>
+  <span>② whisperx 词级对齐到真实音频</span><i>→</i>
+  <span>③ semantic:Projection 把语义投到时间线</span><i>→</i>
+  <span>④ Window 得到这句话的真实秒数</span><i>→</i>
+  <span>⑤ 画面/字幕只写 <code>during={win-x}</code></span>
+</div>
+<div class="card">
+  <div class="kv"><b>为什么强</b> 换稿或换配音 → 音频时长变 → 时间线自动重排 → 画面字幕自动跟着走，<b>不用手改任何时间码</b>。</div>
+  <div class="kv"><b>对我们的启发</b> 这条「锚在语义、不锚在死参数」的思想，已经用另一种形式进了 SOP——我们用「尺度锚/颜色锁/质感锚」把提示词锚在可判据的属性上，而不是笼统形容词。同一套思路，不同实现。</div>
+</div>
+
+<h2>三、原件结构逐块解读（10 块）</h2>
+<table>
+  <tr><th style="width:42px">块</th><th style="width:190px">是什么</th><th>干什么</th></tr>
+  <tr><td>0</td><td>依赖导入（17 个 import）</td><td>script / media / whisperx / semantic / timeline / visual / caption / film / html 等 hypit 官方模块</td></tr>
+  <tr><td>1</td><td><span class="tag t-core">内容源</span>六段旁白 Script</td><td>对齐账号蒸馏的叙事骨架：①食材入锅 ②X为X排比 ③粉类化开 ④加水煮制 ⑤搅拌收羹 ⑥挂勺金句。每段圈出语义锚点。<b>复刻时唯一要改的就是这里</b></td></tr>
+  <tr><td>2</td><td>素材占位（不烧钱）</td><td>3 张图 + 6 段语音 + BGM 全部用 <code>asset:*</code> 占位；真跑时换成 gpt:Image / VoiceDesign / seedance</td></tr>
+  <tr><td>3</td><td>画布 / 时钟</td><td>1080×1920 竖屏，30fps</td></tr>
+  <tr><td>4</td><td>媒体归一化 + 词级对齐</td><td>每段音频归一化后，whisperx 把每个词钉到真实音频时间（中文 <code>language="zh"</code>）</td></tr>
+  <tr><td>5</td><td>绝对时间线</td><td>6 个 Window 首尾相接，时长由各段音频决定——改稿自动重排的关键</td></tr>
+  <tr><td>6</td><td>三类画面轨道</td><td>成品图（挂勺，钩子/收羹/金句复用）· 食材图（碗中化藕粉）· 做法图（倒水/炖煮/搅拌）。静态图轨，非逐镜视频</td></tr>
+  <tr><td>7</td><td>旁白音轨 + BGM</td><td>6 段语音按时间窗播放；BGM gain 0.12、淡入淡出</td></tr>
+  <tr><td>8</td><td>方子名大字</td><td>锚在「方子名」那段词上，不是固定秒——改方子名，大字自动对位</td></tr>
+  <tr><td>9</td><td>字幕轨</td><td>Script 自动产出字幕，caption-fine 按配方渲染；换稿自动跟随</td></tr>
+  <tr><td>10</td><td>合成输出</td><td><code>film:Film</code> 合成 7 条轨 → <code>html:Video</code> 渲染成片</td></tr>
+</table>
+
+<h2>四、recipes.svs 样式配方（改这里统一换风格）</h2>
+<div class="card">
+  <ul>
+    <li><b>film.vertical</b>：背景色 <code>#1a1409</code>（深棕）</li>
+    <li><b>caption.primary</b>：白色粗体、细描边、居中偏下、每帧一句、无花字无特效（对齐账号实测）</li>
+    <li><b>text.formula-title</b>：88 号字、900 粗、淡黄 <code>#FFF3C4</code></li>
+  </ul>
+  <div class="note">设计意图：所有视觉风格集中在一个文件，换账号只改配方，不动 SVML 主体。</div>
+</div>
+
+<h2>五、它现在能干什么 / 什么时候复活</h2>
+<div class="card">
+  <div class="kv"><b>现在能干</b> 结构存档 + 机制参考：proof 了 hypit 能跑通「一词改、全片动」的复刻图纸，88 个输出通过校验。</div>
+  <div class="kv"><b>搁置原因</b> ①成品无口播 → 词级对齐没对象；②不烧字幕 → 字幕轨闲置；③画面改成逐镜生成的动态视频 → 静态图轨不适用。</div>
+  <div class="kv"><b>复活条件</b> 想加口播＋自动字幕时；想做「改一句文案自动生成 N 条变体」时；想把字幕/大字/BGM 自动套到成片时。</div>
+  <div class="kv"><b>注意</b> 它是「装配层」，即使复活也<b>不替代</b>生产包——画面仍要靠生产包逐镜生成，SVML 负责把生成的画面配上字和声音拼起来。</div>
+</div>
+
+<h2>六、附：完整原件源码（点击展开）</h2>
+<details>
+  <summary>📄 食养视频模板.svml（263 行）</summary>
+  <div><pre><code id="svml-src">&lt;?svml using=&quot;@hypit/markup@1&quot;?&gt;
+&lt;!--
+  食养视频 SVML 模板骨架（示意性&quot;图纸&quot;，不调用付费模型）
+  ============================================================================
+  用途：复刻「石一食养记」类砂锅食疗汤羹短视频的可编辑生产线底板。
+  设计：一次只改「script 台词 + 方子名 + 素材」，6 段旁白 / 三类画面 / 字幕
+        全部靠语义锚点（@{...}）自动跟着台词走，不需要手改任何时间码。
+
+  本文件遵守 hypit 官方 SVML 语法（见仓库 examples/podcast/reference.svml
+  与 docs/quickstart/{script,timing,tracks}.md）。当前为骨架：
+    - 图片/音频用 asset:* 占位（./assets/ 下的占位文件），不触发 gpt/seedance 计费；
+      真跑时把占位 asset 换成 gpt:Image / fish:VoiceDesign / seedance 生成节点，
+      或直接用实拍图与录音。
+    - recipes.* 来自同目录 recipes.svs（最小样式配方），可按账号视觉规范替换。
+
+  关键对位思路（&quot;锚在词上，不锚在秒上&quot;）：
+    1) 每段旁白是一个 &lt;Segment&gt;；@{~x}...@{/x} 圈出语义范围（Selection），
+       @{x!} 标记一个事件点（Moment）。
+    2) whisperx:Alignment 把词对齐到真实音频；semantic:Projection 把语义
+       映射到时间线；semantic:Window during={story.selection.x} 得到&quot;这段词
+       所占的真实时间窗&quot;。
+    3) 画面/字幕/大字只写 during={win-x}，于是改稿或换配音后，画面与字幕
+       自动跟着新台词移动——这就是复刻能批量出变体的根本原因。
+--&gt;
+&lt;svml&gt;
+
+  &lt;!-- ========== 0. 依赖导入 ========== --&gt;
+  &lt;import from=&quot;@hypit/script@1&quot;/&gt;
+  &lt;import as=&quot;asset&quot; from=&quot;@hypit/media@1&quot;/&gt;
+  &lt;import as=&quot;mediaop&quot; from=&quot;@hypit/media-operations@1&quot;/&gt;
+  &lt;import as=&quot;whisperx&quot; from=&quot;@hypit/whisperx@1&quot;/&gt;
+  &lt;import as=&quot;semantic&quot; from=&quot;@hypit/narrative-temporal@1&quot;/&gt;
+  &lt;import as=&quot;time&quot; from=&quot;@hypit/timeline-author@1&quot;/&gt;
+  &lt;import as=&quot;space&quot; from=&quot;@hypit/spatial@1&quot;/&gt;
+  &lt;import as=&quot;visual&quot; from=&quot;@hypit/visual-track@1&quot;/&gt;
+  &lt;import as=&quot;audio&quot; from=&quot;@hypit/audio-track@1&quot;/&gt;
+  &lt;import as=&quot;audio-track&quot; from=&quot;@hypit/audio-track@1&quot;/&gt;
+  &lt;import as=&quot;caption&quot; from=&quot;@hypit/caption@1&quot;/&gt;
+  &lt;import as=&quot;caption-fine&quot; from=&quot;@hypit/caption-fine@1&quot;/&gt;
+  &lt;import as=&quot;narrative-caption&quot; from=&quot;@hypit/narrative-caption@1&quot;/&gt;
+  &lt;import as=&quot;fonts&quot; from=&quot;@hypit/fontsource@1&quot;/&gt;
+  &lt;import as=&quot;wording&quot; from=&quot;@hypit/text@1&quot;/&gt;
+  &lt;import as=&quot;text&quot; from=&quot;@hypit/text-fine@1&quot;/&gt;
+  &lt;import as=&quot;film&quot; from=&quot;@hypit/film@1&quot;/&gt;
+  &lt;import as=&quot;html&quot; from=&quot;@hypit/html-video@1&quot;/&gt;
+  &lt;import as=&quot;recipes&quot; source=&quot;./recipes.svs&quot;/&gt;
+
+  &lt;!-- =====================================================================
+       1. 六段旁白 Script —— 复刻时唯一要改的&quot;内容源&quot;
+       对齐账号蒸馏实测的六段叙事骨架（账号蒸馏报告 2.2 / 7.1）：
+         ①食材入锅 → ②&quot;X为X&quot;排比 → ③粉类化开 → ④加水煮制 → ⑤搅拌收羹 → ⑥挂勺成品+金句
+       口播公式（报告 4.3）：①季节口诀(可选) + ②X为X排比 + ③步骤指令 + ④情绪金句。
+       合规（必读）：排比&quot;为&quot;后单字用灵枢合规字库（醇/甜/甘/糯/绵/滑/香/软/清...），
+                     禁用对标原貌的&quot;补/消/肾/骨/疏/引/固/通/里/荣&quot;等功效字。
+       画面锚点：每段用 Selection（@{...}...@{/...}）圈出台词，画面轨据此对位；
+                 方子名大字锚在 formula-name 这段词上（见下方 win-formula-name）。
+       ===================================================================== --&gt;
+  &lt;script id=&quot;story&quot;&gt;
+
+    &lt;!-- ① 食材入锅（开场钩子）：季节口诀 + 第一味食材下砂锅。锚 dish-window→成品/入锅画面 --&gt;
+    &lt;s1-ingredient&gt;
+      &lt;NARR&gt;入秋了@{dish-window}桑葚为醇，先来一勺，@{/dish-window}一碗温润的好汤从这一勺开始。
+    &lt;/s1-ingredient&gt;
+
+    &lt;!-- ② X为X排比 + 方子名：账号最强记忆点，4–8 句单字排比。大字锚在方子名上 --&gt;
+    &lt;s2-rhythm&gt;
+      &lt;NARR&gt;@{formula-name}玫瑰桑葚羹，@{/formula-name}玫瑰为香，桑葚为醇，山楂为甜，陈皮为甘，清水为清。
+    &lt;/s2-rhythm&gt;
+
+    &lt;!-- ③ 粉类化开：手持白瓷碗展示藕粉加水。锚 ingredients-window→食材图 --&gt;
+    &lt;s3-powder&gt;
+      &lt;NARR&gt;@{ingredients-window}来一勺藕粉，清水化开备用，@{/ingredients-window}这样一个个来就好。
+    &lt;/s3-powder&gt;
+
+    &lt;!-- ④ 加水煮制：倒清水、大火煮开转小火。锚 steps-window→做法图 --&gt;
+    &lt;s4-cook&gt;
+      &lt;NARR&gt;@{steps-window}加足量清水，大火煮开，转小火煮十五分钟，@{/steps-window}时间到捞出食材。
+    &lt;/s4-cook&gt;
+
+    &lt;!-- ⑤ 搅拌收羹：合规口感字，禁用功效字。锚 benefit-window→成品回扣 --&gt;
+    &lt;s5-finish&gt;
+      &lt;NARR&gt;@{benefit-window}倒入藕粉，搅拌均匀，口感绵滑回甘，@{/benefit-window}每一口都是温柔。
+    &lt;/s5-finish&gt;
+
+    &lt;!-- ⑥ 挂勺成品 + 金句：挂勺特写 + 情绪共情金句。锚 cta-window→成品图 --&gt;
+    &lt;s6-golden&gt;
+      &lt;NARR&gt;@{cta-window}特别适合我们女人，一碗温润的汤羹，刚好安抚身心。@{/cta-window}
+    &lt;/s6-golden&gt;
+  &lt;/script&gt;
+
+  &lt;!-- =====================================================================
+       2. 素材占位（不烧钱）
+       真跑前替换：成品/食材/做法图 → gpt:Image 或实拍图；
+                    s1~s6 旁白 → fish:VoiceDesign / 真人录音；bgm → 授权音乐。
+       ===================================================================== --&gt;
+  &lt;asset:Image id=&quot;img-dish&quot; src=&quot;./assets/placeholder-dish.png&quot;/&gt;
+  &lt;asset:Image id=&quot;img-ingredients&quot; src=&quot;./assets/placeholder-ingredients.png&quot;/&gt;
+  &lt;asset:Image id=&quot;img-steps&quot; src=&quot;./assets/placeholder-steps.png&quot;/&gt;
+
+  &lt;asset:Audio id=&quot;voice-s1&quot; src=&quot;./assets/placeholder-s1.mp3&quot;/&gt;
+  &lt;asset:Audio id=&quot;voice-s2&quot; src=&quot;./assets/placeholder-s2.mp3&quot;/&gt;
+  &lt;asset:Audio id=&quot;voice-s3&quot; src=&quot;./assets/placeholder-s3.mp3&quot;/&gt;
+  &lt;asset:Audio id=&quot;voice-s4&quot; src=&quot;./assets/placeholder-s4.mp3&quot;/&gt;
+  &lt;asset:Audio id=&quot;voice-s5&quot; src=&quot;./assets/placeholder-s5.mp3&quot;/&gt;
+  &lt;asset:Audio id=&quot;voice-s6&quot; src=&quot;./assets/placeholder-s6.mp3&quot;/&gt;
+  &lt;asset:Audio id=&quot;bgm&quot; src=&quot;./assets/placeholder-bgm.m4a&quot;/&gt;
+
+  &lt;!-- 方子名大字内容：改这一行即可整批换方（配合 script 的 s2 台词与字面一致） --&gt;
+  &lt;wording:Value id=&quot;formula-title&quot;&gt;玫瑰桑葚羹&lt;/wording:Value&gt;
+
+  &lt;!--
+    ★ 视觉锁死项（来自账号蒸馏报告 3/7.1，复刻不得改动）★
+    机位：固定斜俯拍 45–60°，单机位、无运镜、无转场特效；
+    构图：陶土砂锅居中偏下，木勺自右上伸入；结尾手托白瓷金边碗自下方入画；
+    出镜：只出手不露脸（女手，可加玉镯）；
+    背景：白色大理石台面 + 灶台（实测！非&quot;田园绿意&quot;），暖色明亮自然光；
+    道具：带木柄陶土砂锅 + 木勺 + 白瓷金边竖纹碗。
+    这些锁死项通过下方 gpt:Image / seedance 的画面提示词表达（本次用 asset 占位，不生成）。
+  --&gt;
+
+  &lt;!-- ========== 3. 画布 / 画框 / 时钟 ========== --&gt;
+  &lt;space:Canvas id=&quot;vertical&quot; width=&quot;1080&quot; height=&quot;1920&quot;/&gt;
+  &lt;space:Extent id=&quot;full-pixel&quot; width=&quot;1080&quot; height=&quot;1920&quot;/&gt;
+  &lt;space:Frame id=&quot;full-frame&quot; within={vertical.bounds}
+    left=&quot;0%&quot; top=&quot;0%&quot; right=&quot;100%&quot; bottom=&quot;100%&quot;/&gt;
+  &lt;space:Frame id=&quot;title-frame&quot; within={vertical.bounds}
+    left=&quot;8%&quot; top=&quot;10%&quot; right=&quot;92%&quot; bottom=&quot;26%&quot;/&gt;
+  &lt;time:Clock id=&quot;clock&quot; frame-rate=&quot;30&quot;/&gt;
+
+  &lt;!-- =====================================================================
+       4. 媒体归一化：把每段旁白变成带本地时间域的 SynchronizedMedia
+       ===================================================================== --&gt;
+  &lt;mediaop:Normalize id=&quot;m-s1&quot; source={voice-s1} video=&quot;none&quot; audio=&quot;default&quot; span-authority=&quot;audio&quot; clock={clock}/&gt;
+  &lt;mediaop:Normalize id=&quot;m-s2&quot; source={voice-s2} video=&quot;none&quot; audio=&quot;default&quot; span-authority=&quot;audio&quot; clock={clock}/&gt;
+  &lt;mediaop:Normalize id=&quot;m-s3&quot; source={voice-s3} video=&quot;none&quot; audio=&quot;default&quot; span-authority=&quot;audio&quot; clock={clock}/&gt;
+  &lt;mediaop:Normalize id=&quot;m-s4&quot; source={voice-s4} video=&quot;none&quot; audio=&quot;default&quot; span-authority=&quot;audio&quot; clock={clock}/&gt;
+  &lt;mediaop:Normalize id=&quot;m-s5&quot; source={voice-s5} video=&quot;none&quot; audio=&quot;default&quot; span-authority=&quot;audio&quot; clock={clock}/&gt;
+  &lt;mediaop:Normalize id=&quot;m-s6&quot; source={voice-s6} video=&quot;none&quot; audio=&quot;default&quot; span-authority=&quot;audio&quot; clock={clock}/&gt;
+  &lt;mediaop:Normalize id=&quot;m-bgm&quot; source={bgm} video=&quot;none&quot; audio=&quot;default&quot; span-authority=&quot;audio&quot; clock={clock}/&gt;
+
+  &lt;!-- 词级对齐：中文用 language=&quot;zh&quot;，把每段 Script 的词钉到真实音频上 --&gt;
+  &lt;whisperx:Alignment id=&quot;a-s1&quot; narrative={story} segment={story.segment.s1-ingredient}
+    media={m-s1.media} domain={m-s1.domain} language=&quot;zh&quot;/&gt;
+  &lt;whisperx:Alignment id=&quot;a-s2&quot; narrative={story} segment={story.segment.s2-rhythm}
+    media={m-s2.media} domain={m-s2.domain} language=&quot;zh&quot;/&gt;
+  &lt;whisperx:Alignment id=&quot;a-s3&quot; narrative={story} segment={story.segment.s3-powder}
+    media={m-s3.media} domain={m-s3.domain} language=&quot;zh&quot;/&gt;
+  &lt;whisperx:Alignment id=&quot;a-s4&quot; narrative={story} segment={story.segment.s4-cook}
+    media={m-s4.media} domain={m-s4.domain} language=&quot;zh&quot;/&gt;
+  &lt;whisperx:Alignment id=&quot;a-s5&quot; narrative={story} segment={story.segment.s5-finish}
+    media={m-s5.media} domain={m-s5.domain} language=&quot;zh&quot;/&gt;
+  &lt;whisperx:Alignment id=&quot;a-s6&quot; narrative={story} segment={story.segment.s6-golden}
+    media={m-s6.media} domain={m-s6.domain} language=&quot;zh&quot;/&gt;
+
+  &lt;!-- =====================================================================
+       5. 绝对时间线：6 个 Window 首尾相接，时长由各段音频 Extent 决定
+       改稿/换配音 → extent 变 → 时间线自动重排，无需手填秒数
+       ===================================================================== --&gt;
+  &lt;time:Timeline id=&quot;speech&quot; clock={clock} end=&quot;w-s6.end&quot;&gt;
+    &lt;time:Window id=&quot;w-s1&quot; from=&quot;start&quot; for={m-s1.extent}/&gt;
+    &lt;time:Window id=&quot;w-s2&quot; from=&quot;w-s1.end&quot; for={m-s2.extent}/&gt;
+    &lt;time:Window id=&quot;w-s3&quot; from=&quot;w-s2.end&quot; for={m-s3.extent}/&gt;
+    &lt;time:Window id=&quot;w-s4&quot; from=&quot;w-s3.end&quot; for={m-s4.extent}/&gt;
+    &lt;time:Window id=&quot;w-s5&quot; from=&quot;w-s4.end&quot; for={m-s5.extent}/&gt;
+    &lt;time:Window id=&quot;w-s6&quot; from=&quot;w-s5.end&quot; for={m-s6.extent}/&gt;
+  &lt;/time:Timeline&gt;
+
+  &lt;!-- 语义投影：把每段词级对齐投到等长时间窗，得到台词语义的真实时间位置 --&gt;
+  &lt;semantic:Projection id=&quot;story-time&quot; narrative={story} timeline={speech.timeline}&gt;
+    &lt;semantic:Map alignment={a-s1.alignment} domain={m-s1.domain} window={speech.w-s1}/&gt;
+    &lt;semantic:Map alignment={a-s2.alignment} domain={m-s2.domain} window={speech.w-s2}/&gt;
+    &lt;semantic:Map alignment={a-s3.alignment} domain={m-s3.domain} window={speech.w-s3}/&gt;
+    &lt;semantic:Map alignment={a-s4.alignment} domain={m-s4.domain} window={speech.w-s4}/&gt;
+    &lt;semantic:Map alignment={a-s5.alignment} domain={m-s5.domain} window={speech.w-s5}/&gt;
+    &lt;semantic:Map alignment={a-s6.alignment} domain={m-s6.domain} window={speech.w-s6}/&gt;
+  &lt;/semantic:Projection&gt;
+
+  &lt;!-- ★ 对位核心：把 Script 里的 6 个语义锚点解析成绝对时间窗 ★
+       画面/大字/字幕只引用下面这些 win-*，于是永远跟着台词走。 --&gt;
+  &lt;semantic:Window id=&quot;win-dish&quot; projection={story-time} during={story.selection.dish-window}/&gt;
+  &lt;semantic:Window id=&quot;win-formula-name&quot; projection={story-time} during={story.selection.formula-name}/&gt;
+  &lt;semantic:Window id=&quot;win-ingredients&quot; projection={story-time} during={story.selection.ingredients-window}/&gt;
+  &lt;semantic:Window id=&quot;win-steps&quot; projection={story-time} during={story.selection.steps-window}/&gt;
+  &lt;semantic:Window id=&quot;win-benefit&quot; projection={story-time} during={story.selection.benefit-window}/&gt;
+  &lt;semantic:Window id=&quot;win-cta&quot; projection={story-time} during={story.selection.cta-window}/&gt;
+
+  &lt;!-- =====================================================================
+       6. 三类画面轨道（都是 peer Track，互不嵌套）
+       实际画面提示词（真跑时写进 gpt:Image/seedance，本次用 asset 占位）：
+       · 成品图 track-dish：斜俯拍陶土砂锅 + 木勺&quot;挂勺&quot;舀起深紫红羹，
+         下方白瓷金边碗承接；结尾手托碗入画。钩子/收羹/金句三处复用。
+       · 食材图 track-ingredients：手持白瓷金边碗展示藕粉加清水化开，
+         只见女手（可加玉镯），背景白色大理石台面。
+       · 做法图 track-steps：固定俯拍砂锅倒清水、炖煮冒泡、木勺搅拌收羹。
+       ===================================================================== --&gt;
+  &lt;visual:Track id=&quot;track-dish&quot; timeline={speech.timeline}&gt;
+    &lt;visual:Clip id=&quot;dish-hook&quot; image={img-dish} extent={full-pixel}
+      frame={full-frame} during={win-dish} z=&quot;10&quot; fit=&quot;cover&quot;/&gt;
+    &lt;visual:Clip id=&quot;dish-benefit&quot; image={img-dish} extent={full-pixel}
+      frame={full-frame} during={win-benefit} z=&quot;10&quot; fit=&quot;cover&quot;/&gt;
+    &lt;visual:Clip id=&quot;dish-cta&quot; image={img-dish} extent={full-pixel}
+      frame={full-frame} during={win-cta} z=&quot;10&quot; fit=&quot;cover&quot;/&gt;
+  &lt;/visual:Track&gt;
+
+  &lt;visual:Track id=&quot;track-ingredients&quot; timeline={speech.timeline}&gt;
+    &lt;visual:Clip id=&quot;ingredients-show&quot; image={img-ingredients} extent={full-pixel}
+      frame={full-frame} during={win-ingredients} z=&quot;20&quot; fit=&quot;contain&quot;/&gt;
+  &lt;/visual:Track&gt;
+
+  &lt;visual:Track id=&quot;track-steps&quot; timeline={speech.timeline}&gt;
+    &lt;visual:Clip id=&quot;steps-show&quot; image={img-steps} extent={full-pixel}
+      frame={full-frame} during={win-steps} z=&quot;20&quot; fit=&quot;cover&quot;/&gt;
+  &lt;/visual:Track&gt;
+
+  &lt;!-- ========== 7. 旁白音轨：6 段与画面对位播放 ========== --&gt;
+  &lt;audio:Track id=&quot;track-voice&quot; timeline={speech.timeline}&gt;
+    &lt;audio:Clip source={m-s1.media} during={speech.w-s1}/&gt;
+    &lt;audio:Clip source={m-s2.media} during={speech.w-s2}/&gt;
+    &lt;audio:Clip source={m-s3.media} during={speech.w-s3}/&gt;
+    &lt;audio:Clip source={m-s4.media} during={speech.w-s4}/&gt;
+    &lt;audio:Clip source={m-s5.media} during={speech.w-s5}/&gt;
+    &lt;audio:Clip source={m-s6.media} during={speech.w-s6}/&gt;
+  &lt;/audio:Track&gt;
+
+  &lt;audio-track:Track id=&quot;track-bgm&quot; timeline={speech.timeline}&gt;
+    &lt;audio-track:Clip source={m-bgm.media} during={speech.window}
+      gain=&quot;0.12&quot; fade-in=&quot;300ms&quot; fade-out=&quot;600ms&quot;/&gt;
+  &lt;/audio-track:Track&gt;
+
+  &lt;!-- ========== 8. 方子名大字：锚在&quot;方子名&quot;这段词上，而非固定秒 ========== --&gt;
+  &lt;fonts:Face id=&quot;title-font&quot; package=&quot;@fontsource-variable/noto-sans-sc&quot; weight=&quot;900&quot; style=&quot;normal&quot;/&gt;
+  &lt;text:Style id=&quot;formula-title-style&quot; recipe={recipes.text.formula-title} font={title-font}/&gt;
+  &lt;text:Flow id=&quot;formula-title-card&quot; timeline={speech.timeline} within={title-frame}
+    style={formula-title-style} z=&quot;90&quot; align=&quot;center&quot; during={win-formula-name}
+    content={formula-title}/&gt;
+
+  &lt;!-- =====================================================================
+       9. 字幕轨：Script 自动产出 CaptionDocument，Timing 把词钉到真实音频；
+       caption-fine 按 recipe 渲染。换稿后字幕自动跟随，无需手打时间轴。
+       ===================================================================== --&gt;
+  &lt;fonts:Face id=&quot;caption-font&quot; package=&quot;@fontsource-variable/noto-sans-sc&quot; weight=&quot;700&quot; style=&quot;normal&quot;/&gt;
+  &lt;caption-fine:Style id=&quot;caption-style&quot; recipe={recipes.caption.primary} font={caption-font}/&gt;
+  &lt;narrative-caption:Timing id=&quot;caption-timing&quot; document={story.caption}
+    binding={story.caption-binding} projection={story-time}/&gt;
+  &lt;caption-fine:Caption id=&quot;captions&quot; document={story.caption} timing={caption-timing}
+    timeline={speech.timeline} within={vertical.bounds}&gt;
+    &lt;caption-fine:Use style={caption-style}/&gt;
+  &lt;/caption-fine:Caption&gt;
+
+  &lt;!-- ========== 10. 合成与输出 ========== --&gt;
+  &lt;film:Film id=&quot;main&quot; canvas={vertical.canvas} timeline={speech.timeline}
+    appearance={recipes.film.vertical}&gt;
+    &lt;film:Track source={track-dish.visual}/&gt;
+    &lt;film:Track source={track-ingredients.visual}/&gt;
+    &lt;film:Track source={track-steps.visual}/&gt;
+    &lt;film:Track source={formula-title-card.visual}/&gt;
+    &lt;film:Track source={captions.visual}/&gt;
+    &lt;film:Track source={track-voice.audio}/&gt;
+    &lt;film:Track source={track-bgm.audio}/&gt;
+  &lt;/film:Film&gt;
+
+  &lt;html:Video id=&quot;final&quot; composition={main.composition} timeline={speech.timeline}/&gt;
+&lt;/svml&gt;
+</code></pre></div>
+</details>
+<details>
+  <summary>🎨 recipes.svs（样式配方）</summary>
+  <div><pre><code id="recipe-src">&lt;?svml using=&quot;@hypit/recipe@1&quot;?&gt;
+&lt;sheet version=&quot;1&quot;&gt;
+  /* 食养视频最小视觉配方：改这里即可统一换账号的视觉风格 */
+  film.vertical {
+    background: #1a1409;
+  }
+  /* 字幕：对齐账号实测——白色粗体大字 + 细描边，居中偏下，每帧一句，无花字/特效 */
+  caption.primary {
+    stack-order: 70; x: 0.5; y: 0.80; width: 0.90; height: 0.14;
+    anchor-x: center; anchor-y: bottom; align: center; block-align: end; inline-size: fixed;
+    wrap: word; max-lines: 2; max-words-per-line: 9; size: 72; line-height: 1.1; fill: #FFFFFF;
+    stroke-color: #1a1409; stroke-width: 4;
+    shadow-color: #000000; shadow-opacity: 0.55; shadow-x: 1; shadow-y: 2; shadow-blur: 4;
+    background: #00000000; padding: &quot;0&quot;; radius: 0;
+    karaoke: off;
+    cue-enter: none; cue-exit: none;
+    lead-frames: 0; tail-frames: 0; handoff: cut;
+  }
+  /* 大字排版：text-fine 配方可含 size/fill/stroke 等排版属性，
+     placement/stacking 由 text:Flow 出现处（z、align）负责 */
+  text.formula-title {
+    size: 88;
+    weight: 900;
+    fill: #FFF3C4;
+  }
+&lt;/sheet&gt;
+</code></pre></div>
+</details>
+
+</div>
+
+</body>
+</html>
