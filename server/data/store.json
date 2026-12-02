@@ -1,0 +1,80 @@
+{
+  "meta": {
+    "brand": "CHENHE AUTO",
+    "market": "US",
+    "locale": "en-US",
+    "currency": "USD",
+    "stage": "prototype",
+    "live": false,
+    "legalReviewRequired": true,
+    "initializedAt": "2026-11-06T00:00:00.000Z"
+  },
+  "settings": {
+    "currency": "USD",
+    "market": "US",
+    "shipping": { "configured": false, "note": "Rates not confirmed. No threshold or delivery promise is shown on the storefront." },
+    "tax": { "configured": false },
+    "payments": { "configured": false },
+    "seo": { "title": "CHENHE AUTO — Everyday car essentials", "description": "Thoughtful car interior, care and storage essentials." },
+    "social": { "tiktok": "", "instagram": "" },
+    "contact": { "email": "", "note": "Public contact address not confirmed." },
+    "homeModules": [
+      { "id": "hero", "enabled": true },
+      { "id": "categories", "enabled": true },
+      { "id": "featured", "enabled": false, "reason": "Requires real product data" },
+      { "id": "bundles", "enabled": true },
+      { "id": "guides", "enabled": true },
+      { "id": "newsletter", "enabled": true }
+    ],
+    "menus": [
+      { "id": "main", "items": ["Shop All", "Interior", "Care & Clean", "Storage", "Bundles", "Guides"] },
+      { "id": "footer", "items": ["Contact", "FAQs", "Shipping & Returns", "Privacy", "Terms"] }
+    ]
+  },
+  "connections": {
+    "payments": { "status": "not_connected", "configHint": "PAYMENTS_PROVIDER / PAYMENTS_API_KEY in backend secret manager" },
+    "shipping": { "status": "not_connected", "configHint": "SHIPPING_PROVIDER / SHIPPING_API_KEY" },
+    "email": { "status": "not_connected", "configHint": "EMAIL_PROVIDER / EMAIL_API_KEY" },
+    "analytics": { "status": "not_connected", "configHint": "ANALYTICS_PROVIDER / ANALYTICS_API_KEY" },
+    "tax": { "status": "not_connected", "configHint": "Tax service not selected" },
+    "orderService": { "status": "not_connected", "configHint": "Order lookup requires a real order service" },
+    "identity": { "status": "not_connected", "configHint": "Customer accounts require an identity provider" }
+  },
+  "channels": [
+    { "id": "storefront", "name": "CHENHE AUTO Storefront", "status": "prototype", "lastSyncAt": null, "syncLogs": [] },
+    { "id": "dianxiaomi", "name": "Dianxiaomi (店小秘)", "status": "not_connected", "lastSyncAt": null, "syncLogs": [] },
+    { "id": "tiktok_shop", "name": "TikTok Shop US", "status": "not_connected", "lastSyncAt": null, "syncLogs": [] },
+    { "id": "amazon", "name": "Amazon US", "status": "not_connected", "lastSyncAt": null, "syncLogs": [] }
+  ],
+  "products": [],
+  "orders": [],
+  "customers": [],
+  "inventory": [],
+  "suppliers": [],
+  "purchaseOrders": [],
+  "discounts": [],
+  "campaigns": [],
+  "pages": [
+    { "slug": "about", "title": "Our Story", "status": "draft", "legalReviewRequired": false },
+    { "slug": "contact", "title": "Contact", "status": "draft", "legalReviewRequired": false },
+    { "slug": "faq", "title": "FAQ", "status": "draft", "legalReviewRequired": false },
+    { "slug": "shipping", "title": "Shipping & Returns", "status": "template", "legalReviewRequired": true },
+    { "slug": "privacy", "title": "Privacy Policy", "status": "template", "legalReviewRequired": true },
+    { "slug": "terms", "title": "Terms of Service", "status": "template", "legalReviewRequired": true },
+    { "slug": "guides", "title": "Car Care Guides", "status": "draft", "legalReviewRequired": false },
+    { "slug": "social", "title": "TikTok & Social", "status": "draft", "legalReviewRequired": false }
+  ],
+  "importJobs": [],
+  "reviewQueue": [],
+  "agentTasks": [],
+  "auditLog": [],
+  "roles": [
+    { "id": "owner", "name": "Owner", "permissions": { "*": ["view", "edit", "export", "approve"] } },
+    { "id": "admin", "name": "Admin", "permissions": { "products": ["view", "edit", "export"], "orders": ["view", "edit", "export"], "settings": ["view", "edit"] } },
+    { "id": "catalog_editor", "name": "Catalog Editor", "permissions": { "products": ["view", "edit"], "imports": ["view", "edit"] } },
+    { "id": "fulfillment", "name": "Fulfillment", "permissions": { "orders": ["view", "edit"], "inventory": ["view", "edit"] } },
+    { "id": "marketing", "name": "Marketing", "permissions": { "marketing": ["view", "edit"], "content": ["view", "edit"] } },
+    { "id": "viewer", "name": "Viewer", "permissions": { "*": ["view"] } }
+  ],
+  "sensitiveActions": ["publish_product", "price_change", "stock_adjust", "refund", "order_cancel", "approve_import", "reject_import"]
+}

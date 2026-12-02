@@ -1,0 +1,90 @@
+{
+  "generatedAt": "2026-11-05T19:15:01.632Z",
+  "method": "CDP Emulation.setDeviceMetricsOverride",
+  "report": [
+    {
+      "file": "desktop-home.png",
+      "viewport": "1440x1000",
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "bodyWidth": 1440,
+      "title": "CHENHE AUTO — Everyday car essentials",
+      "h1": "Small details.Better drives.",
+      "appChildren": 8,
+      "overflow": false,
+      "bytes": 219372
+    },
+    {
+      "file": "desktop-shop.png",
+      "viewport": "1440x1000",
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "bodyWidth": 1440,
+      "title": "CHENHE AUTO — Everyday car essentials",
+      "h1": "Shop All",
+      "appChildren": 2,
+      "overflow": false,
+      "bytes": 70760
+    },
+    {
+      "file": "desktop-admin-overview.png",
+      "viewport": "1440x1000",
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "bodyWidth": 1440,
+      "title": "Operations · CHENHE AUTO (prototype)",
+      "h1": "Good day.",
+      "appChildren": 5,
+      "overflow": false,
+      "bytes": 94955
+    },
+    {
+      "file": "desktop-admin-imports.png",
+      "viewport": "1440x1000",
+      "innerWidth": 1440,
+      "scrollWidth": 1440,
+      "bodyWidth": 1440,
+      "title": "Operations · CHENHE AUTO (prototype)",
+      "h1": "Import pipeline",
+      "appChildren": 5,
+      "overflow": false,
+      "bytes": 81181
+    },
+    {
+      "file": "mobile-home.png",
+      "viewport": "390x844",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "title": "CHENHE AUTO — Everyday car essentials",
+      "h1": "Small details.Better drives.",
+      "appChildren": 8,
+      "overflow": false,
+      "bytes": 89025
+    },
+    {
+      "file": "mobile-shop.png",
+      "viewport": "390x844",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "title": "CHENHE AUTO — Everyday car essentials",
+      "h1": "Shop All",
+      "appChildren": 2,
+      "overflow": false,
+      "bytes": 36611
+    },
+    {
+      "file": "mobile-admin.png",
+      "viewport": "390x844",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "title": "Operations · CHENHE AUTO (prototype)",
+      "h1": "Good day.",
+      "appChildren": 5,
+      "overflow": false,
+      "bytes": 34478
+    }
+  ]
+}

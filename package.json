@@ -1,0 +1,16 @@
+{
+  "name": "chenhe-auto-store-prototype",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CHENHE AUTO US storefront + operations workspace. Local runnable prototype. NOT LIVE.",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server/index.js",
+    "check": "node server/selftest.js",
+    "shots": "node server/capture.js",
+    "uitest": "node server/uitest.js"
+  },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED",
+  "dependencies": {}
+}

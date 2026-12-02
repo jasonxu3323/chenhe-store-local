@@ -1,0 +1,73 @@
+{
+  "generatedAt": "2026-11-05T19:18:56.121Z",
+  "passed": 13,
+  "failed": 0,
+  "results": [
+    {
+      "name": "Import wizard shows all 6 steps",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Step 2 field mapping renders",
+      "ok": true,
+      "detail": "mapping selects: 5"
+    },
+    {
+      "name": "Step 3 validation shows field errors",
+      "ok": true,
+      "detail": "invalid row rejected"
+    },
+    {
+      "name": "Step 4 creates drafts only",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Step 5 human review queue populated",
+      "ok": true,
+      "detail": "approve buttons: 1"
+    },
+    {
+      "name": "Human approval recorded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Step 6 publishes ONLY the approved product",
+      "ok": true,
+      "detail": "published=1 price=24.99"
+    },
+    {
+      "name": "Unapproved / invalid rows never reach storefront",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Storefront renders real product cards after publish",
+      "ok": true,
+      "detail": "cards=1"
+    },
+    {
+      "name": "Product detail template binds real data",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Mobile shelf renders product cards without overflow",
+      "ok": true,
+      "detail": "cards=1 overflow=false"
+    },
+    {
+      "name": "Automations shows review + agent queue",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "Prototype reset to honest empty state",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "resetToEmpty": true
+}
