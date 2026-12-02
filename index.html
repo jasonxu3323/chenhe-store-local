@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+  <title>账号池</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app">
+    <div class="topbar">
+      <div class="brand">🫘 豆包多账号管理器 <span class="ver">手搓 v0.1</span></div>
+      <button id="btn-add" class="primary">＋ 添加账号</button>
+    </div>
+
+    <div class="toolbar">
+      <button id="btn-checkall">检查登录</button>
+      <span id="stat" class="stat">共 0 个账号</span>
+    </div>
+
+    <ul id="account-list"></ul>
+
+    <div class="footer">
+      <div class="hint">点账号 → 右侧打开该号的豆包；悬停可 重命名 / 删除</div>
+      <div class="hint dim">数据全部存本地 data/ 目录，不上传</div>
+    </div>
+  </div>
+  <script src="renderer.js"></script>
+</body>
+</html>

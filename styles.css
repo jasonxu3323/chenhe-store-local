@@ -1,0 +1,51 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-size: 14px;
+  color: #1f2329;
+  background: #f5f6f7;
+  user-select: none;
+}
+#app { display: flex; flex-direction: column; height: 100vh; width: 300px; border-right: 1px solid #e0e2e6; background: #fff; }
+
+.topbar { padding: 14px 14px 10px; }
+.brand { font-weight: 700; font-size: 15px; margin-bottom: 12px; }
+.ver { font-size: 11px; color: #8a8f99; font-weight: 400; margin-left: 4px; }
+
+button {
+  border: 1px solid #d0d3d9; background: #fff; color: #1f2329;
+  border-radius: 6px; padding: 6px 12px; cursor: pointer; font-size: 13px;
+}
+button:hover { border-color: #4e6ef2; color: #4e6ef2; }
+button.primary { width: 100%; background: #4e6ef2; border-color: #4e6ef2; color: #fff; padding: 8px 0; font-size: 14px; }
+button.primary:hover { background: #3b5bde; color: #fff; }
+button.mini { padding: 2px 8px; font-size: 12px; border-radius: 4px; }
+
+.toolbar { display: flex; align-items: center; gap: 8px; padding: 0 14px 10px; }
+.stat { font-size: 12px; color: #8a8f99; }
+
+#account-list { flex: 1; overflow-y: auto; list-style: none; padding: 4px 8px; }
+#account-list li {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 10px; border-radius: 8px; cursor: pointer; margin-bottom: 2px;
+}
+#account-list li:hover { background: #f0f2f7; }
+#account-list li.active { background: #e8edff; }
+.avatar {
+  width: 30px; height: 30px; border-radius: 50%; flex: none;
+  background: #4e6ef2; color: #fff; font-weight: 700; font-size: 14px;
+  display: flex; align-items: center; justify-content: center;
+}
+.meta { flex: 1; min-width: 0; }
+.name { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.status { font-size: 11px; margin-top: 2px; }
+.status.ok { color: #23a757; }
+.status.bad { color: #f54a45; }
+.status.unk { color: #8a8f99; }
+.acts { display: none; gap: 4px; }
+#account-list li:hover .acts { display: flex; }
+
+.footer { padding: 10px 14px; border-top: 1px solid #eef0f3; }
+.hint { font-size: 11px; color: #646a73; line-height: 1.6; }
+.hint.dim { color: #a2a8b3; }

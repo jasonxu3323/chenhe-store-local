@@ -1,0 +1,14 @@
+{
+  "name": "doubao-account-manager",
+  "version": "0.1.0",
+  "description": "豆包多账号管理器（手搓版）：左侧账号池 + 右侧豆包网页，账号独立登录态，数据全本地",
+  "main": "main.js",
+  "author": "外挂大脑 · 总调度师 for 徐老师",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^33.0.0"
+  }
+}
