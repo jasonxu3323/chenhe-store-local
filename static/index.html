@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>斜杠青年账号发卡站</title>
+<link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+<header class="site">
+  <div class="bar">
+    <div class="brand" id="brand"><span class="logo">斜</span><span id="brandName">斜杠青年账号发卡站</span></div>
+    <nav class="main" id="mainNav">
+      <button data-nav="home">首页</button>
+      <button data-nav="lookup" class="accent-pill">订单查询</button>
+      <button data-nav="tutorials">教程中心</button>
+      <button data-nav="myorders">我的订单</button>
+      <button data-nav="admin">店主后台</button>
+    </nav>
+  </div>
+</header>
+<main class="wrap" id="app"></main>
+<footer class="site">
+  <div class="links">
+    <button data-nav="lookup">订单查询</button>
+    <button data-nav="tutorials">教程中心</button>
+    <button data-nav="tutorial:aftersales">售后说明</button>
+  </div>
+  <div>本店不会私下要求转账或索要验证码，交易只走店内订单；有问题请带订单号联系店主。</div>
+  <div id="footName" style="margin-top:4px"></div>
+</footer>
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+<script src="/static/tutorials.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

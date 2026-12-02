@@ -1,0 +1,1 @@
+{"_说明":"发卡站本地版配置。改完保存后重启服务生效。金额相关设置不要在这里改，去店主后台。","payment":{"_说明":"支付网关预留位。当前 provider=manual 表示模式：买家扫店主个人收款码付款并点「我已付款」，店主在后台点「确认收款」后系统自动发卡密。将来接入易支付/当面付等真实网关时，把 provider 改成网关名并填 gateway/secret，网关回调走 server.py 里的 verify_payment() 接口位（当前为空实现，人工模式下不调用）。","gateway":"","pid":"","provider":"manual","secret":""},"server":{"host":"0.0.0.0","port":8079}}
