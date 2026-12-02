@@ -1,0 +1,1075 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>AI聚合比价空间（公开版）</title>
+<style>
+:root{
+--bg:#f6f5f2; --surface:#ffffff; --surface2:#efece6; --ink:#1c1a17; --muted:#6f6a61;
+--line:#e3ded4; --accent:#e8590c; --accent-ink:#ffffff; --accent-soft:#fdeee3;
+--down:#0c8a4d; --down-bg:#e5f5ec; --up:#d92b2b; --up-bg:#fdeaea; --flat:#6f6a61;
+--chip:#efece6; --shadow:0 1px 3px rgba(28,26,23,.08);
+}
+@media (prefers-color-scheme: dark){
+:root{
+--bg:#171512; --surface:#211e1a; --surface2:#2a2721; --ink:#f0ece4; --muted:#a79f92;
+--line:#38332b; --accent:#f0762a; --accent-soft:#3a2415;
+--down:#3ecf7f; --down-bg:#14301f; --up:#ff6b6b; --up-bg:#3a1a1a;
+--chip:#2a2721; --shadow:0 1px 3px rgba(0,0,0,.4);
+}
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,"Segoe UI",sans-serif;
+line-height:1.55}
+button,[role="button"],select,summary,input:not([type="checkbox"]){min-height:2.25rem}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px 56px}
+/* header */
+header{padding:28px 0 6px}
+h1{font-size:clamp(24px,5vw,34px);margin:0 0 6px;letter-spacing:.01em}
+.sub{color:var(--muted);font-size:14px;margin:0;max-width:640px}
+.snap{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;font-size:12.5px;color:var(--muted)}
+.snap span{background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+.snap b{color:var(--ink);font-weight:600}
+/* search */
+.searchbox{margin-top:18px;background:var(--surface);border:1px solid var(--line);border-radius:14px;
+padding:16px;box-shadow:var(--shadow)}
+.searchrow{display:flex;gap:10px}
+.searchrow input{flex:1;min-width:0;border:2px solid var(--accent);border-radius:10px;padding:10px 14px;
+font-size:16px;background:var(--bg);color:var(--ink);outline:none}
+.searchrow button{border:0;border-radius:10px;background:var(--accent);color:var(--accent-ink);
+font-size:15px;font-weight:600;padding:0 22px;cursor:pointer;white-space:nowrap}
+.hot{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.hot.lbl{font-size:12.5px;color:var(--muted)}
+.hot button{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;
+padding:4px 12px;font-size:13px;cursor:pointer;min-height:2rem}
+.hot button b{color:var(--accent);font-weight:700}
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat.n{font-size:21px;font-weight:700;line-height:1.2}
+.stat.t{font-size:12px;color:var(--muted);margin-top:2px}
+/* sections */
+section{margin-top:30px}
+h2{font-size:19px;margin:0 0 4px}
+.sec-sub{font-size:13px;color:var(--muted);margin:0 0 12px}
+.moves{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.move{border-radius:10px;padding:8px 12px;font-size:13px;background:var(--surface);border:1px solid var(--line)}
+.move b{font-weight:700}
+.move.down b{color:var(--down)}.move.up b{color:var(--up)}
+/* filters */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.filters select,.filters input[type="number"]{border:1px solid var(--line);border-radius:9px;background:var(--surface);
+color:var(--ink);padding:6px 10px;font-size:14px}
+.filters input[type="number"]{width:96px}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:transparent;color:var(--muted);padding:6px 13px;font-size:13.5px;cursor:pointer;min-height:2.25rem}
+.seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.chk{display:inline-flex;align-items:center;gap:7px;font-size:14px;padding:6px 4px;cursor:pointer;min-height:2.25rem}
+.chk input{width:18px;height:18px;accent-color:var(--accent)}
+/* market grid */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 14px;box-shadow:var(--shadow)}
+.card.name{font-weight:700;font-size:15px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.card.brand{font-size:11px;color:var(--muted);font-weight:500;white-space:nowrap}
+.card.price{font-size:24px;font-weight:800;margin-top:5px}
+.card.price small{font-size:12px;color:var(--muted);font-weight:500}
+.card.meta{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;color:var(--muted);margin-top:5px}
+.chg{font-size:12px;font-weight:700;border-radius:6px;padding:2px 7px;white-space:nowrap}
+.chg.down{color:var(--down);background:var(--down-bg)}
+.chg.up{color:var(--up);background:var(--up-bg)}
+.chg.flat{color:var(--flat);background:var(--chip)}
+.card a.got{font-size:13px;font-weight:600}
+/* offers */
+.offer{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 14px;
+display:flex;gap:12px;align-items:flex-start;box-shadow:var(--shadow)}
+.offer +.offer{margin-top:9px}
+.offer.rank{font-size:12px;color:var(--muted);font-weight:700;min-width:22px;padding-top:3px}
+.offer.main{flex:1;min-width:0}
+.offer.shop{font-weight:700;font-size:15px}
+.offer.desc{font-size:13px;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+.offer.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.tag{font-size:11.5px;background:var(--chip);border-radius:6px;padding:2px 8px;color:var(--ink)}
+.tag.stock{background:var(--down-bg);color:var(--down);font-weight:600}
+.offer.buy{text-align:right;flex-shrink:0;min-width:124px}
+.offer.p{font-size:21px;font-weight:800;color:var(--accent);white-space:nowrap}
+.offer.go{display:block;text-align:center;margin-top:6px;background:var(--accent);color:var(--accent-ink);
+border-radius:9px;padding:11px 18px;font-size:15px;font-weight:700;min-height:2.75rem}
+.offer.go:hover{text-decoration:none;opacity:.92}
+.offer.dest{font-size:11.5px;color:var(--muted);margin-top:5px;text-align:center}
+/* buy flow */
+.flow{display:flex;gap:10px;margin-top:16px}
+.step{flex:1;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px;color:var(--muted)}
+.step b{display:block;color:var(--ink);font-size:14px;margin-bottom:2px}
+.step b i{font-style:normal;color:var(--accent);margin-right:5px}
+.card a.buybtn{display:inline-block;background:var(--accent);color:var(--accent-ink);border-radius:9px;
+padding:9px 13px;font-size:13.5px;font-weight:700;min-height:2.5rem}
+.card a.buybtn:hover{text-decoration:none;opacity:.92}
+.expbtn{width:100%;border:0;border-radius:9px;background:var(--accent);color:var(--accent-ink);padding:10px 13px;font-size:13.5px;font-weight:700;cursor:pointer;min-height:2.5rem}
+.expbtn:hover{opacity:.92}
+.exp{display:none}
+.exp.open{display:block;margin-top:10px;border-top:1px solid var(--line);padding-top:4px}
+.xrow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px dashed var(--line)}
+.xrow .xm{flex:1;min-width:0}
+.xrow .xs{font-weight:700;font-size:13.5px}
+.xrow .xd{font-size:12px;color:var(--muted);margin-top:1px;overflow-wrap:anywhere}
+.xrow .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+.xbuy{text-align:right;flex-shrink:0}
+.xbuy .xp{font-size:16px;font-weight:800;color:var(--accent);white-space:nowrap}
+.xbuy .go{display:inline-block;margin-top:3px;background:var(--accent);color:var(--accent-ink);border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:700;min-height:2rem}
+.xbuy .go:hover{text-decoration:none;opacity:.92}
+.xdest{font-size:10.5px;color:var(--muted);margin-top:3px}
+.xnote{font-size:11.5px;color:var(--muted);padding:8px 0 2px}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:12px;padding:26px;text-align:center;color:var(--muted);font-size:14px}
+.count{font-size:13px;color:var(--muted);margin:0 0 10px}
+/* sim zone */
+.sim-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.sim-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.sim-card .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.sim-card .nm{font-weight:700;font-size:15.5px}
+.sim-card .kind{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.sim-card .kind.data{color:var(--down);background:var(--down-bg)}
+.sim-card .kind.num{color:var(--accent);background:var(--accent-soft)}
+.sim-card .pr{font-size:21px;font-weight:800;margin-top:6px}
+.sim-card .pr small{font-size:12px;color:var(--muted);font-weight:500}
+.sim-card .ds{font-size:13px;color:var(--muted);margin-top:4px;flex:1}
+.sim-card .warn{font-size:12.5px;margin-top:8px;background:var(--surface2);border-radius:8px;padding:8px 10px}
+.sim-card a.go2{display:block;text-align:center;margin-top:10px;background:var(--accent);color:var(--accent-ink);border-radius:9px;padding:10px 14px;font-size:14px;font-weight:700;min-height:2.6rem}
+.sim-card a.go2:hover{text-decoration:none;opacity:.92}
+.sim-note{font-size:12.5px;color:var(--muted);margin-top:10px}
+/* tiktok zone */
+.tk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.tk-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:var(--shadow);display:flex;flex-direction:column}
+.tk-card .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.tk-card .nm{font-weight:700;font-size:15.5px}
+.tk-card .kind{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.tk-card .kind.acct{color:var(--down);background:var(--down-bg)}
+.tk-card .kind.shop{color:var(--accent);background:var(--accent-soft)}
+.tk-card .pr{font-size:21px;font-weight:800;margin-top:6px}
+.tk-card .pr small{font-size:12px;color:var(--muted);font-weight:500}
+.tk-card .ds{font-size:13px;color:var(--muted);margin-top:4px;flex:1}
+.tk-card .warn{font-size:12.5px;margin-top:8px;background:var(--surface2);border-radius:8px;padding:8px 10px}
+.tk-card a.go2{display:block;text-align:center;margin-top:10px;background:var(--accent);color:var(--accent-ink);border-radius:9px;padding:10px 14px;font-size:14px;font-weight:700;min-height:2.6rem}
+.tk-card a.go2:hover{text-decoration:none;opacity:.92}
+.tk-alert{background:var(--up-bg);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-size:13.5px;margin:12px 0}
+.tk-alert b{color:var(--up)}
+.tk-box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:var(--shadow);margin-top:12px}
+.tk-box h4{margin:0 0 8px;font-size:15px}
+.tk-box ul{margin:6px 0 0 18px;padding:0;font-size:13.5px;color:var(--muted)}
+.tk-box li{margin:4px 0}
+.tk-box li b{color:var(--ink)}
+.tk-tiers{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:10px;margin-top:10px}
+.tk-tier{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 14px;font-size:13.5px}
+.tk-tier b.t{font-size:14.5px}
+.tk-tier .lv{font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 8px}
+.tk-note{font-size:12.5px;color:var(--muted);margin-top:10px}
+footer{margin-top:38px;border-top:1px solid var(--line);padding-top:16px;font-size:12.5px;color:var(--muted)}
+footer p{margin:0 0 8px}
+@media (max-width:640px){
+.stats{grid-template-columns:repeat(2,1fr)}
+.flow{flex-direction:column}
+.offer.buy{flex-wrap:wrap}
+.offer.dest{width:100%;text-align:right}
+.searchrow button{padding:0 16px}
+.offer{flex-wrap:wrap}
+.offer.buy{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left}
+.offer.go{margin-top:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>AI 聚合比价</h1>
+<p class="sub">把上千家卡网店铺的同款商品报价聚到一页：39 个标准商品看行情，每一款都能就地展开逐店报价（按价格从低到高、带库存）；点任意一条报价的橙色「去购买」，直接跳到那家店的商品页下单付款。页面下方另设 <a href="#sim-sec">eSIM / 海外卡专区</a>（纯上网与保号收码分开比）和 <a href="#tk-sec">TikTok 账号与店铺专区</a>（流量号与店铺分开比，含验号与过户清单）。</p>
+<div class="snap">
+<span>行情快照 <b>2026-11-13 17:05</b> · 逐店报价 <b>18:31</b>（北京时间）</span>
+<span>来源 <b>AI价网 aiprice.club</b> 公开聚合</span>
+<span>行情 <b>39 个标准商品</b> · 逐店报价 <b>39 款全收录 · 共 423 条</b></span>
+</div>
+</header>
+
+<div class="searchbox">
+<div class="searchrow">
+<input id="q" type="search" placeholder="搜商品或店铺，如 Claude、GPT Plus、接码、蚂蚁AI…" autocomplete="off" />
+<button id="qbtn" type="button">搜索</button>
+</div>
+<div class="hot">
+<span class="lbl">热门低价</span>
+<button type="button" data-q="GPT Plus">GPT Plus <b>¥17 起</b></button>
+<button type="button" data-q="Claude Pro">Claude Pro <b>¥140</b></button>
+<button type="button" data-q="Gemini Pro">Gemini Pro <b>¥3.30</b></button>
+<button type="button" data-q="Grok">Grok Premium <b>¥80.80</b></button>
+<button type="button" data-q="接码">接码 <b>¥0.01</b></button>
+</div>
+</div>
+
+<div class="stats">
+<div class="stat"><div class="n">约 2,000 家</div><div class="t">源站每小时采集的卡网店铺</div></div>
+<div class="stat"><div class="n">39 个</div><div class="t">标准商品今日行情（11月13日）</div></div>
+<div class="stat"><div class="n">8 降 · 3 涨</div><div class="t">今日最低价变动，其余 28 个持平</div></div>
+<div class="stat"><div class="n">423 条报价</div><div class="t">39 款商品逐店报价全收录，条条可直达购买</div></div>
+</div>
+
+<div class="flow" aria-label="下单路径">
+<div class="step"><b><i>1</i>先比价</b>在行情榜看行情，或直接搜商品名、店铺名。</div>
+<div class="step"><b><i>2</i>挑店铺</b>在逐店报价里按价格从低到高挑一家，看清库存、质保和店铺销量。</div>
+<div class="step"><b><i>3</i>去店铺下单</b>点橙色「去店铺购买」直达那家店的商品页，在店里付款，店家自动发货。本页只比价，不卖货、不经手付款。</div>
+</div>
+
+<section id="market-sec">
+<h2>标准商品行情榜</h2>
+<p class="sec-sub">每个标准商品取全网当前有货的最低价（已排除引流价和非标商品），涨跌为与前一天对比。点任意卡片上的橙色「展开报价」，不用离开本页就能看这款在各家店的报价（按价格从低到高、带库存），点每条右侧的「去购买」直达那家店的商品页下单；想看全量报价再点展开区底部的「源站看全部报价」。行情是 17:05 的快照、逐店报价是 18:31 的快照，个别商品两批之间最便宜的那家已售罄，最低价会略有出入，以点进店铺后的实时价为准。</p>
+<div class="moves">
+<div class="move down">今日降价最大 <b>GPT Team 5x ¥30 → ¥15（-50%）</b></div>
+<div class="move down">Gemini Pro <b>¥6 → ¥3.30（-45%）</b></div>
+<div class="move up">今日涨价最大 <b>虚拟卡 ¥15 → ¥29.90（+99%）</b></div>
+</div>
+<div class="filters">
+<div class="seg" id="brand-seg">
+<button type="button" data-brand="all" class="on">全部</button>
+<button type="button" data-brand="GPT">GPT</button>
+<button type="button" data-brand="Claude">Claude</button>
+<button type="button" data-brand="Gemini">Gemini</button>
+<button type="button" data-brand="Grok">Grok</button>
+<button type="button" data-brand="其他">账号 / 工具</button>
+</div>
+<select id="msort" aria-label="行情排序">
+<option value="shops">按有货店铺数</option>
+<option value="low-asc">最低价从低到高</option>
+<option value="low-desc">最低价从高到低</option>
+<option value="drop">今日跌幅最大</option>
+<option value="rise">今日涨幅最大</option>
+</select>
+</div>
+<p class="count" id="mcount"></p>
+<div class="grid" id="market"></div>
+<div class="empty" id="mempty" hidden>没有匹配的商品，换个关键词试试。</div>
+</section>
+
+<section id="offer-sec">
+<h2>GPT Plus 逐店报价</h2>
+<p class="sec-sub">同一款商品、不同店铺的真实报价，按价格从低到高。每条右侧的橙色按钮直达那家店的商品页（按钮下方标了要跳去的网站），点过去就能在店里下单付款。快照里全类共 1,066 家店铺、8,269 条报价，这里收录最便宜的 20 家；下单前请再核对库存与质保说明。注：17:05 的行情快照曾报最低 ¥16，逐店快照时最便宜的那家已售罄、最低价变为 ¥17，本页按 ¥17 收录；其余 38 款商品的逐店报价在上方行情卡里就地展开。</p>
+<div class="filters">
+<div class="seg" id="plat-seg">
+<button type="button" data-plat="all" class="on">全部平台</button>
+<button type="button" data-plat="链动小铺">链动小铺</button>
+<button type="button" data-plat="16688">16688</button>
+<button type="button" data-plat="自建站">自建站</button>
+</div>
+<input type="number" id="pmax" placeholder="最高价 ¥" min="0" step="1" aria-label="最高价格" />
+<label class="chk"><input type="checkbox" id="onlystock" checked /> 只看有货</label>
+</div>
+<p class="count" id="ocount"></p>
+<div id="offers"></div>
+<div class="empty" id="oempty" hidden>这个筛选下没有报价，放宽价格或换个平台试试。</div>
+</section>
+
+<section id="sim-sec">
+<h2>eSIM / 海外卡专区</h2>
+<p class="sec-sub">Eskimo 免费 1GB 之外还能选什么，按两个完全不同的用途分开列——<b>纯上网</b>和<b>保号收码</b>要的根本不是一种卡，别买混。价格为 2026-11-14 核查的公开标价快照（美元按官网标价原样列出），下单前以官网结算页为准。先说清三条硬边界：① 下面标「纯流量」的卡<b>都没有电话号码、收不了短信验证码</b>，替代不了美国实体 SIM 的号码权重；② eSIM 只能装在带 eSIM 的设备上——<b>蜂窝版 iPad（带 eSIM 型号）可以，Wi-Fi 版平板物理上装不了</b>，国行 iPhone 多数也不支持 eSIM，先拨 *#06# 看有没有 EID；③ Eskimo 那张免费卡我们实际注册时卡在邮箱验证码环节（多个邮箱未收到码），所以这里只列为「可自助领取」，不算已领到手。</p>
+<div class="filters">
+<div class="seg" id="sim-seg">
+<button type="button" data-sim="all" class="on">全部</button>
+<button type="button" data-sim="data">纯上网 eSIM</button>
+<button type="button" data-sim="num">保号收码 · 带号码</button>
+</div>
+</div>
+
+<h3 style="font-size:15px;margin:16px 0 8px">A · 纯上网：落地联网 / 备用流量（无号码）</h3>
+<div class="sim-grid" id="sim-data">
+<div class="sim-card" data-type="data"><div class="top"><span class="nm">Eskimo 全球 eSIM</span><span class="kind data">纯流量</span></div><div class="pr">免费 1GB <small>新用户邀请码领取</small></div><div class="ds">一张通用 eSIM 走 126+ 国家，固定流量包按官方说法长期有效（App 口径 24 个月，以 App 内显示为准）。邮箱验证码注册，一个邮箱一个账号领一份，同一时间只能装一台设备。</div><div class="warn">⚠️ 无号码、不能收码；出口多为漫游 IP，别当注册主力卡。验证码邮件容易进垃圾箱或延迟。</div><a class="go2" href="https://eskimo.onelink.me/OsvZ/redeem" target="_blank" rel="noopener">去 Eskimo 领取 ↗</a></div>
+<div class="sim-card" data-type="data"><div class="top"><span class="nm">Airalo Discover 全球包</span><span class="kind data">纯流量</span></div><div class="pr">$8.50 起 <small>1GB / 7 天</small></div><div class="ds">覆盖 200+ 目的地，档位最全：1GB 7 天 $8.50、10GB 180 天 $57、20GB 365 天 $66。另有 Discover+ 版本带 +1 号码和少量通话/短信（1GB 档约 $9），买前看清选的是纯流量版还是带号版。</div><div class="warn">⚠️ 纯流量版无号码；带号版的号码是套餐附带号码，收码兼容性逐个平台试，别默认能过银行验证。</div><a class="go2" href="https://www.airalo.com/discover-esim" target="_blank" rel="noopener">去 Airalo 官网看套餐 ↗</a></div>
+<div class="sim-card" data-type="data"><div class="top"><span class="nm">Saily 全球包（Nord 旗下）</span><span class="kind data">纯流量</span></div><div class="pr">$8.99 起 <small>全球 1GB / 7 天</small></div><div class="ds">全球包覆盖 121 个目的地：1GB 7 天 $8.99、20GB 365 天 $66.99；单国包更便宜，美国/日本 1GB 7 天 $3.99 起。一张 eSIM 可叠加多国套餐，带广告拦截等安全功能。</div><div class="warn">⚠️ 数据套餐本身无号码；它的美国号码是单独付费的附加产品，和流量包分开买、分开算。</div><a class="go2" href="https://saily.com/" target="_blank" rel="noopener">去 Saily 官网看套餐 ↗</a></div>
+<div class="sim-card" data-type="data"><div class="top"><span class="nm">Nomad Global-EX 长效包</span><span class="kind data">纯流量</span></div><div class="pr">$59 <small>20GB / 365 天 · 98 国</small></div><div class="ds">长效路线里性价比突出的一档：20GB 一年内慢慢用 $59，10GB 180 天 $39。短期全球包 1GB 7 天约 $12。多趟出行摊下来比按次买单国包省心。</div><div class="warn">⚠️ 纯流量、无号码；买后一般需在 60 天内激活，过期自动起算有效期。</div><a class="go2" href="https://www.nomadesim.com/blog/nomad-global-esim-plan" target="_blank" rel="noopener">去 Nomad 官网看全球包 ↗</a></div>
+<div class="sim-card" data-type="data"><div class="top"><span class="nm">Ubigi Best World</span><span class="kind data">纯流量</span></div><div class="pr">$9 起 <small>1GB / 30 天 · 179 国</small></div><div class="ds">NTT 旗下 Transatel 运营，一张 eSIM 重复充值复用：1GB 30 天 $9、10GB 30 天 $39，同档位 10GB 比 Airalo / Nomad 的全球包便宜一截。另有每月 5GB 的包年款 $180。</div><div class="warn">⚠️ 纯流量、无号码；个别居住地限制（如加拿大居民不能在本国用全球包），下单页会写明。</div><a class="go2" href="https://cellulardata.ubigi.com/rates-and-coverage/world-data-plans/world-5gb-month-x12/?wmc-currency=USD" target="_blank" rel="noopener">去 Ubigi 官网看套餐 ↗</a></div>
+<div class="sim-card" data-type="data"><div class="top"><span class="nm">3HK 国际万能卡（年卡）</span><span class="kind data">流量年卡</span></div><div class="pr">约 ¥130 起 <small>20GB / 395 天</small></div><div class="ds">香港 3HK 实体年卡，20GB 在内地、香港、澳门、台湾四地通用，官方面值 HK$198，网店常见 ¥130–250。香港原生 IP、带 +852 号码、内地收短信免费，常驻大湾区或常跑四地的人用。</div><div class="warn">⚠️ 它是流量卡不是保号卡：到期不续大额包，号码很难低成本保住——只为收码别买这张，选下面 B 组。</div><a class="go2" href="https://larksim.com/guide/3hk-annual-travel-sim-review-2026" target="_blank" rel="noopener">看实测与购买渠道 ↗</a></div>
+</div>
+
+<h3 style="font-size:15px;margin:20px 0 8px">B · 保号收码：要真号码、能长期留号（按年成本从低到高）</h3>
+<div class="sim-grid" id="sim-num">
+<div class="sim-card" data-type="num"><div class="top"><span class="nm">3HK HaHaSIM（香港 +852）</span><span class="kind num">带号码</span></div><div class="pr">约 ¥9 / 年 <small>最低保号成本</small></div><div class="ds">自带 HK$50 余额，内地漫游收短信免费；每年在 App 里买一次 HK$10 的 1 天漫游包即可延期，自带余额够续约 5 年。适合港银开户、大湾区和一般平台收码。</div><div class="warn">⚠️ 香港号对不向香港开放的服务（如部分美国 AI 服务）注册帮助有限，那种场景看 giffgaff / Tello / T-Mobile。</div><a class="go2" href="https://larksim.com/guide/hong-kong-sim-china-guide-2026" target="_blank" rel="noopener">看香港卡选卡指南 ↗</a></div>
+<div class="sim-card" data-type="num"><div class="top"><span class="nm">HKT Club SIM（香港 +852）</span><span class="kind num">带号码</span></div><div class="pr">约 ¥14 / 年 <small>保号成本</small></div><div class="ds">HKT 旗下储值卡，内地收短信免费；现在最便宜的保号方式是每年买一次约 HK$15 的亚洲漫游通行证，买包即顺延 365 天。已有这张卡的人不用换，续一次就行。</div><div class="warn">⚠️ 早年流传的 HK$6 短信组合多数人已买不到，按 HK$15 那档预算；365 天内不买包号码会永久停用。</div><a class="go2" href="https://larksim.com/guide/hong-kong-sim-china-guide-2026" target="_blank" rel="noopener">看香港卡选卡指南 ↗</a></div>
+<div class="sim-card" data-type="num"><div class="top"><span class="nm">giffgaff（英国 +44）</span><span class="kind num">带号码</span></div><div class="pr">约 ¥99 <small>国内渠道实体卡 · 一次性</small></div><div class="ds">英国原生号码，O2 网络。官网免费寄卡但只寄英国地址，国内一般走现货渠道（约 ¥99）；每 6 个月有一次付费使用（发短信/打电话/充值）即可保号，余额可用 £10 官方充值券补。是香港卡之外注册英美服务的常用补位。</div><div class="warn">⚠️ giffgaff 对长期纯境外使用的号码有停号先例，余额别存太多；激活需先充值 £10 或买套餐。</div><a class="go2" href="https://help.giffgaff.com/en/articles/240676-ordering-a-sim" target="_blank" rel="noopener">去 giffgaff 官网订卡说明 ↗</a></div>
+<div class="sim-card" data-type="num"><div class="top"><span class="nm">Tello（美国 +1）</span><span class="kind num">带号码</span></div><div class="pr">$5 / 月 <small>300 分钟 + 无限短信 · 无流量</small></div><div class="ds">T-Mobile 网络的美国预付费，自选套餐最低 $5/月（约 $60/年）就能长期留一个 +1 号码，境外靠 Wi-Fi 通话收发短信和验证码，是「保美国号」里月费最低的正规选项之一。</div><div class="warn">⚠️ 首次激活的地点限制各方说法不一，官方口径偏向需在美国境内首次激活——人在国内直接买 eSIM 冷启动有失败风险，先小额试或找已激活渠道。</div><a class="go2" href="https://tello.com/buy/custom_plans?plan=0-300&src=bing&mdm=cpc&cmg=tello.com%20-%20Search%20Performance%20Max%20Shopping%20US%20EN%20Bing&device=c&geo=&adgroup=1295225837912336&msclkid=be6276befc1f11522ca8100e103859cd&utm_source=bing&utm_medium=cpc&utm_campaign=tello.com%20-%20Search%20Performance%20Max%20Shopping%20US%20EN%20Bing&utm_term=2332751357554737&utm_content=Plan%20cards" target="_blank" rel="noopener">去 Tello 官网看 $5 套餐 ↗</a></div>
+<div class="sim-card" data-type="num"><div class="top"><span class="nm">Lyca Mobile US（美国 +1）</span><span class="kind num">带号码</span></div><div class="pr">$10 / 月档 <small>300MB + 通话短信</small></div><div class="ds">T-Mobile 网络老牌 MVNO，$10/30 天档含 300MB 流量、3000 分钟和 3000 条短信，收码余量比纯保号档宽裕；支持 eSIM 即时开通或实体卡，国内有现货渠道（整卡约 HK$236–275）。</div><div class="warn">⚠️ 促销价（如 $7.50/月大流量档）多为新客限时价，续费按原价算账；长期只收码的话年成本高于 Tello。</div><a class="go2" href="https://mollysim.com/sim/lyca-mobile-us" target="_blank" rel="noopener">看 Lyca US 卡渠道与价格 ↗</a></div>
+<div class="sim-card" data-type="num"><div class="top"><span class="nm">美国 T-Mobile 实体卡（国内现货）</span><span class="kind num">带号码</span></div><div class="pr">约 ¥199 <small>含首月 · 渠道价</small></div><div class="ds">美国原生 +1 号码实体卡，国内现货直发、全新卡板，到手插卡即用，不用自己折腾境外激活；后续续费可走渠道代充、用微信/支付宝付人民币。在你那套 SIM 权重里，这类真美国卡才是注册主力，eSIM 流量卡补不了这个位。</div><div class="warn">⚠️ 认准全新官方一手卡板和明确的续费方式；月费按所选 T-Mobile 套餐另算，买前问清首月之后每月多少钱。</div><a class="go2" href="https://larksim.com/guide/hong-kong-sim-china-guide-2026" target="_blank" rel="noopener">看渠道与选卡说明 ↗</a></div>
+</div>
+<p class="sim-note">一句话选法：只缺落地流量 → Eskimo 免费 1GB 先顶着，不够再上 Nomad Global-EX 或 Ubigi；只缺一个便宜的香港号收码 → HaHaSIM（约 ¥9/年）；要英美号注册服务 → giffgaff（一次性约 ¥99）或 Tello（$5/月，但注意首次激活限制）；要美国实体卡当主力 → T-Mobile 现货卡。本专区价格核查于 2026-11-14，来源见页脚。</p>
+</section>
+
+<section id="tk-sec">
+<h2>TikTok 账号与店铺专区</h2>
+<p class="sec-sub">账号和店铺是两类完全不同的货，别混着比：<b>流量号看地区、账龄、粉丝层级和能否完整过户；店铺看主体国家、收款能不能改绑到你自己、保证金缴没缴</b>。价格为 <b>2026-11-14 核查的公开标价快照</b>，美元按约 <b>7.14</b> 折算成人民币并列，下单前以商品页实时价、库存和交付说明为准。本专区共 <b>9 张卡</b>：流量账号 4 张、店铺 5 张（含 1 张自开对照）。</p>
+
+<div class="tk-alert"><b>先说清三条硬边界，不看完别下单：</b>① TikTok 官方条款明文禁止账号买卖/转让，买来的号平台有权处置——<b>账号一律按消耗品预算，不当长期资产养</b>；店铺同理，贵的是历史 GMV，不是店壳。② <b>东南亚本土店的收款只能绑当地人的银行账户，提款通道永远在卖家手里</b>——¥300–800 买到的是壳，不是提款权。③ 本页以及任何正经平台<b>都不卖</b>接码号、KYC 资料、虚拟卡、邮箱买卖、Apple ID、PayPal、TikTok 账号以外的灰产包——看到打包卖这些的，直接绕开。另外提醒：G2G 上 $1 的「美国 Shop 号」卖家自认是巴基斯坦 IP；所谓 Shop 标签多为卖家自填、平台不核验，标题党是低价段常态。</div>
+
+<div class="filters">
+<div class="seg" id="tk-seg">
+<button type="button" data-tk="all" class="on">全部</button>
+<button type="button" data-tk="acct">流量账号</button>
+<button type="button" data-tk="shop">店铺</button>
+</div>
+</div>
+
+<h3 style="font-size:15px;margin:16px 0 8px" data-tk-h="acct">A · 流量账号：做内容 / 直播涨粉（按价格从低到高）</h3>
+<div class="tk-grid" id="tk-acct">
+<div class="tk-card" data-type="acct"><div class="top"><span class="nm">AccsMarket 满月白号（批发）</span><span class="kind acct">流量号 · 批发</span></div><div class="pr">$0.14–0.62 <small>约 ¥1–4.5 · 满月号</small></div><div class="ds">批发渠道的真实底价：以「美国满月号（2024年11月注册）$0.40、美国2019年老号 $0.62」为代表，交付多为 1 邮箱账号、Gmail/OAuth 登录，部分带少量粉丝。适合一次性测试、批量筛号，<b>不适合当主力号</b>。站内可用谷歌站内搜索再筛地区/年份：<a href="https://www.google.com/search?q=site%3Aaccs-market.com+tiktok" target="_blank" rel="noopener">site:accs-market.com 搜 TikTok ↗</a></div><div class="warn">⚠️ 引流价重灾区：$0.14–1 这档基本是机注/盗号，评测反馈 $2–5 段「首登即封」；退款通常只退站内余额，不退原支付渠道。部分商品页带成人内容分发免责，别误买。</div><a class="go2" href="https://accs-market.com/en/catalog/tiktok/1177" target="_blank" rel="noopener">去 AccsMarket 看 TikTok 目录 ↗</a></div>
+
+<div class="tk-card" data-type="acct"><div class="top"><span class="nm">AccsMarket 千粉 / 万粉号</span><span class="kind acct">流量号 · 分层</span></div><div class="pr">1k粉 $15.52 起 <small>约 ¥111 · 5k粉 $29</small></div><div class="ds">同平台分层价：1k 粉约 $15.52、5k 粉约 $29；万粉号全网中位 $80–98（约 ¥571–700），其中带英文名+头像的美国万粉号在 AccsMarket 挂 $48.99；已开通变现的万粉号在 FameSwap 挂 $197.33（约 ¥1,409）。粉丝量 ≠ 质量，下单前看清是真粉还是 bot 粉、地区是否对版。</div><div class="warn">⚠️ 数量与质量倒挂常见：万粉号便宜的那批多为 bot 粉/跨区粉，带货转化几乎为零；变现号贵在「已过变现门槛」这一项资质，不是粉丝数本身。</div><a class="go2" href="https://accs-market.com/en/catalog/tiktok/1177" target="_blank" rel="noopener">去 AccsMarket 对比粉量分层 ↗</a></div>
+
+<div class="tk-card" data-type="acct"><div class="top"><span class="nm">G2G 5k+ 粉 LIVE 号</span><span class="kind acct">流量号 · 带质保</span></div><div class="pr">$97 <small>约 ¥693 · 全网在售最大宗的一款</small></div><div class="ds">G2G 上在售量最大的一款成品号：5,000+ 粉丝、<b>已解锁 LIVE 直播权限、可选地区</b>，交付含账号密码 + 关联邮箱改绑。最大卖点是带 <b>30 天质保</b>——这是本专区账号类里唯一明确写 30 天质保的，其余多为 24 小时首登质保。下单页：<a href="https://www.g2g.com/offer/TikTok-Account---5-000--Followers---Unbanned-LIVE-Access---Full-Access---30-Days-Warranty---Instant-Delivery--GLOBAL--TikTok-Accounts---iEPXpMN" target="_blank" rel="noopener">该商品直达页 ↗</a></div><div class="warn">⚠️ 抓取时库存仅剩 2 件，价格和库存随时变；G2G 的类目标签由卖家自填，下单前在站内消息里让卖家截图后台粉丝地区和 LIVE 权限再付款。</div><a class="go2" href="https://www.g2g.com/categories/tiktok-accounts" target="_blank" rel="noopener">去 G2G 看 TikTok 账号类目 ↗</a></div>
+
+<div class="tk-card" data-type="acct"><div class="top"><span class="nm">中文零售店（国内买家）</span><span class="kind acct">流量号 · 零售</span></div><div class="pr">满月号 ¥15–48 <small>千粉 ¥70 起 · 十万粉 ¥1,980</small></div><div class="ds">面向国内买家的零售价，和批发价差 5–30 倍，胜在中文客服、人民币付款：tiktokfensi 美区满月号 ¥15、fans33 美/英/日/东南亚满月号 ¥45–48 且老店可自选注册年份；fans33 千粉号 ¥70 起、十万粉号 ¥1,980，美国小店账号在其站挂 ¥888。适合只买 1–2 个、怕折腾英文站的人。</div><div class="warn">⚠️ 质保普遍只保 <b>24 小时首登</b>，过时不候；fans33 的美国号商品说明自认「域名邮箱不可改绑」——邮箱改不了 = 命门在卖家手里，这种别当长期号买。另一家：<a href="https://tiktokfensi.com/product/19" target="_blank" rel="noopener">tiktokfensi 美区满月号 ¥15 ↗</a></div><a class="go2" href="https://fans33.com/" target="_blank" rel="noopener">去 fans33 看零售价目 ↗</a></div>
+</div>
+
+<h3 style="font-size:15px;margin:20px 0 8px" data-tk-h="shop">B · 店铺 TikTok Shop：开店卖货（命门是收款改绑，不是价格）</h3>
+<div class="tk-grid" id="tk-shop">
+<div class="tk-card" data-type="shop"><div class="top"><span class="nm">东南亚空白本土店</span><span class="kind shop">店铺 · 空白店</span></div><div class="pr">¥300–800 <small>泰国 / 越南 / 菲律宾 / 马来等</small></div><div class="ds">最便宜的店壳：sycmx 泰国本土店 ¥750、越南店 ¥300；Fansgurus 越南/菲律宾/马来/印尼/新加坡店 $100–180（约 ¥714–1,285），泰国店 $280。AccsMarket 的 Shop 目录里也有大量东南亚店在售，可交叉比价：<a href="https://accs-market.com/en/catalog/tiktok-shop/10178" target="_blank" rel="noopener">AccsMarket TikTok Shop 目录 ↗</a>；另一渠道 <a href="https://fansgurus.com/zh/buy-tiktok-shop-accounts" target="_blank" rel="noopener">Fansgurus 店铺页 ↗</a></div><div class="warn">⚠️ 致命项先看：收款只能绑当地银行账户，<b>提款权不在你手里</b>，卖多少钱都可能提不出来。只适合练手/测品，绝不放主力货和大额周转。</div><a class="go2" href="https://sycmx.com/" target="_blank" rel="noopener">去 sycmx 看东南亚店价 ↗</a></div>
+
+<div class="tk-card" data-type="shop"><div class="top"><span class="nm">英国本土店（fans33）</span><span class="kind shop">店铺 · 英国</span></div><div class="pr">¥3,600–5,500 <small>按类目/资料完整度分档</small></div><div class="ds">英国本土店的零售明码价，比东南亚店贵一个量级，贵在英国主体资料和相对完整的交付包。下单前逐项核：公司资料是否全套交付、VAT 状态、后台邮箱/手机能否当场改绑、收款账户（Payoneer/银行）改绑路径是否写进交付清单。</div><div class="warn">⚠️ 英国店同样先问收款：改绑不了收款的英国店，再便宜也是给卖家打工。只保首登、不保收款改绑的，直接 pass。</div><a class="go2" href="https://fans33.com/" target="_blank" rel="noopener">去 fans33 看英国店分档 ↗</a></div>
+
+<div class="tk-card" data-type="shop"><div class="top"><span class="nm">美国店：店壳 vs 有流水店</span><span class="kind shop">店铺 · 美国</span></div><div class="pr">店壳 $49–99 <small>约 ¥350–707 · 有流水 $6,100–14,500</small></div><div class="ds">美国店价格断层最明显，必须分开看：FameSwap 上无销量店壳 $49–99；<b>有真实销售记录的本土店 $6,100–14,500（约 ¥4.4万–10.4万）</b>，贵的是历史 GMV 和店铺权重，不是壳本身。AccsMarket Shop 目录里 $13 的所谓美国店多为误标/引流，别当真美国店下单。</div><div class="warn">⚠️ $13–99 的「美国店」先默认是引流价或资料不全：核营业执照/EIN、保证金是否已缴、近 90 天 GMV 截图、收款改绑演示，四项缺一不付全款。</div><a class="go2" href="https://fameswap.com/explore/tiktok-accounts-for-sale/shop" target="_blank" rel="noopener">去 FameSwap 看美国店在售 ↗</a></div>
+
+<div class="tk-card" data-type="shop"><div class="top"><span class="nm">服务商代办开店（AMZ123 名录）</span><span class="kind shop">店铺 · 代办</span></div><div class="pr">美国全套 $1,800 <small>约 ¥12,850 · LLC+EIN+银行开户</small></div><div class="ds">这不是现货店，是<b>代办注册服务</b>：用你自己的资料新开，主体和收款从第一天就是你的，慢但干净。参考价：美国 LLC+EIN+银行账户全套代办 $1,800；英国公司注册代办 £99–149。AMZ123 的 TikTok Shop 服务商名录可按国家/服务类型筛代办商，先比服务包包含项再谈价。</div><div class="warn">⚠️ 代办费 ≠ 总成本：保证金、年审、报税、本地仓都要另算。签约前把「交付物清单 + 不过审怎么退」写进订单备注，别只听口头承诺。</div><a class="go2" href="https://www.amz123.com/tiktokshop/fuwushang" target="_blank" rel="noopener">去 AMZ123 服务商名录 ↗</a></div>
+
+<div class="tk-card" data-type="shop"><div class="top"><span class="nm">自开对照锚点（不买店时）</span><span class="kind shop">店铺 · 自营对照</span></div><div class="pr">保证金 $1,500 / 店 <small>美国跨境店 · 2026 年新规</small></div><div class="ds">买店之前先算自开成本这笔账：美国跨境店保证金已涨到 <b>$1,500/店</b>，且需要大陆/香港企业营业执照 + 美国本地仓。把「买壳价 + 改绑风险 + 封店沉没成本」和「$1,500 保证金（可退）+ 自有主体」放一起比，很多时候自开并不贵——这张卡没有购买按钮，就是给你做决策对照的。</div><div class="warn">⚠️ 保证金是可退的沉淀资金，买店的钱是沉没成本，两者性质不同，别直接比数字大小。</div><a class="go2" href="https://www.amz123.com/tiktokshop/fuwushang" target="_blank" rel="noopener">看自开所需服务商（仓/主体） ↗</a></div>
+</div>
+
+<div class="tk-box">
+<h4>验号清单（下单前逐项打勾，缺一不买）</h4>
+<ul>
+<li><b>邮箱可改绑：</b>能当场改绑成你自己的邮箱；域名邮箱不可改绑、OAuth 还绑着卖家 Google 的，直接 pass。</li>
+<li><b>2FA 可重绑：</b>能换成你自己的验证器；卖家只给现成密钥的，等于后门还在他手里。</li>
+<li><b>注册来源说得清：</b>原始注册邮箱/注册方式、注册地区和 IP 类型能对上商品描述，对不上的按机注号处理。</li>
+<li><b>无异地活跃会话：</b>登录设备记录里没有一堆异地同时在线；有，先让卖家清退再验。</li>
+<li><b>店铺加验收款：</b>后台收款账户能当场演示改绑、保证金状态可截图查验——这一条不过，前面全过也不买。</li>
+</ul>
+<h4 style="margin-top:14px">过户动作（拿到号当天做完，顺序别乱）</h4>
+<ul>
+<li><b>当天四连：</b>换邮箱 → 换密码 → 重绑 2FA → 退出其他所有设备，一次做完，别拖到第二天。</li>
+<li><b>头 3 天只用一个固定环境：</b>一号一机一 IP、住宅出口，不切换、不异地登录；新设备+新 IP 首登本就是最高风险时刻。</li>
+<li><b>敏感动作分开放：</b>改资料、绑卡、开播、挂车别挤在首登当天，分散到养号期内逐步做。</li>
+</ul>
+</div>
+
+<div class="tk-box">
+<h4>养号节奏（买来的号亏的是行为分，不是账龄分）</h4>
+<ul>
+<li><b>第 1 周：</b>纯浏览 + 轻互动，先把行为曲线从「前任批量操作」平滑过渡到真人节奏。</li>
+<li><b>第 2 周：</b>开始低频发内容，频率和时段固定，别第一天就冲量。</li>
+<li><b>满 30 天且环境稳定后：</b>再上直播 / 挂车 / 开店动作；急着首日开播带货的号，死得最快。</li>
+<li><b>批量运营铁律：</b>一号一环境——独立设备或指纹环境 + 独立住宅 IP + 地区一致的 SIM 信号；长期号尽量锁固定出口，直播号最忌 IP 跳变。</li>
+</ul>
+</div>
+
+<h3 style="font-size:15px;margin:20px 0 8px">拿号做直播：按风险分三档选形态</h3>
+<div class="tk-tiers">
+<div class="tk-tier"><b class="t">低风险 · 真人 + 自动化辅助</b> <span class="lv" style="color:var(--down);background:var(--down-bg)">可长期做</span><p style="color:var(--muted);margin:6px 0 0">真人出镜/出声，自动化只干杂活：自动回复、提词、循环贴片、定时上下架。「无人」的是运营杂活，不是直播本身——这是唯一能当长期资产养的形态。</p></div>
+<div class="tk-tier"><b class="t">中风险 · 数字人直播</b> <span class="lv" style="color:var(--accent);background:var(--accent-soft)">先核类目规则</span><p style="color:var(--muted);margin:6px 0 0">平台要求 AI 内容标识，部分类目和地区直接禁数字人带货。能做，但开播前先核目标地区的类目规则，别拿主力店试。</p></div>
+<div class="tk-tier"><b class="t">高风险 · 纯录播循环</b> <span class="lv" style="color:var(--up);background:var(--up-bg)">只能用可弃号</span><p style="color:var(--muted);margin:6px 0 0">录播循环冒充真人直播是 TikTok LIVE 明文禁止的形态：画面循环指纹、零互动、音频重复都好抓，处罚是断播→限流→封 LIVE 权限→封号，且违规记录不衰减。只能用成本低到烧了不心疼的可弃号打一次性收割，号、设备、IP、收款与主力资产物理隔离。</p></div>
+</div>
+
+<p class="tk-note">一句话选法：批量测号/筛号 → AccsMarket 批发满月号（¥1–4.5，但按消耗品算）；要能直接开播的成品号 → G2G 5k+ 粉 LIVE 号（$97，认它那 30 天质保）；只买一两个图省事 → 中文零售店（贵，但先验邮箱可改绑）；开店卖货 → 先算自开对照（$1,500 保证金可退），真买店只买「收款能当场改绑演示」的，东南亚 ¥300 的壳只练手。本专区价格核查于 2026-11-14，来源见页脚。</p>
+</section>
+
+<footer>
+<p>数据来源：<a href="https://aiprice.club/price-changes" target="_blank" rel="noopener">AI价网 · 每日价格变动</a> 与 <a href="https://aiprice.club/market/category/gpt-plus" target="_blank" rel="noopener">GPT Plus 价格对比页</a>，抓取于 2026-11-13（北京时间：行情 17:05、逐店报价 18:31）。源站每小时更新，本页为固定快照，价格、库存以点进店铺后的实时页面为准。</p>
+<p>更多源站可交叉核对：<a href="https://aiprice.club/official-price" target="_blank" rel="noopener">AI价网 · 各地区官方价对比</a>、<a href="https://shuita.xyz" target="_blank" rel="noopener">水獭 shuita.xyz</a>、<a href="https://priceai.cc" target="_blank" rel="noopener">PriceAI</a>。</p>
+<p>eSIM / 海外卡专区来源（2026-11-14 核查）：各运营商官网标价（Airalo、Saily、Nomad、Ubigi、Tello、giffgaff）与 <a href="https://larksim.com/guide/hong-kong-sim-china-guide-2026" target="_blank" rel="noopener">LarkSIM 香港卡指南（2026-11）</a>、<a href="https://larksim.com/guide/3hk-annual-travel-sim-review-2026" target="_blank" rel="noopener">3HK 年卡实测</a>；渠道价随汇率和库存浮动，以购买页为准。</p>
+<p>TikTok 账号与店铺专区来源（2026-11-14 核查）：<a href="https://accs-market.com/en/catalog/tiktok/1177" target="_blank" rel="noopener">AccsMarket TikTok 账号目录</a>、<a href="https://accs-market.com/en/catalog/tiktok-shop/10178" target="_blank" rel="noopener">AccsMarket TikTok Shop 目录</a>、<a href="https://www.g2g.com/categories/tiktok-accounts" target="_blank" rel="noopener">G2G TikTok 账号类目</a>、<a href="https://fameswap.com/explore/tiktok-accounts-for-sale/shop" target="_blank" rel="noopener">FameSwap Shop 在售</a>、<a href="https://fans33.com/" target="_blank" rel="noopener">fans33</a>、<a href="https://tiktokfensi.com/product/19" target="_blank" rel="noopener">tiktokfensi</a>、<a href="https://sycmx.com/" target="_blank" rel="noopener">sycmx</a>、<a href="https://fansgurus.com/zh/buy-tiktok-shop-accounts" target="_blank" rel="noopener">Fansgurus</a>、<a href="https://www.amz123.com/tiktokshop/fuwushang" target="_blank" rel="noopener">AMZ123 服务商名录</a>；汇率按约 7.14 折算，库存与价格以各站商品页实时为准。</p>
+<p>提醒：卡网多为代充、成品号、共享车位，账号归属和质保差别很大。优先选运营时间长、销量高、质保写清楚的平台店铺；价格远低于中位价的商品多为引流或非标，下单前看清商品说明。</p>
+</footer>
+</div>
+
+<script>
+var MARKET = [
+{n:"GPT Plus",b:"GPT",low:17,prev:17,day:0,wk:0,med:110,shops:953,slug:"gpt-plus"},
+{n:"GPT Pro 100",b:"GPT",low:380,prev:420,day:-9.5,wk:2.7,med:671,shops:723,slug:"gpt-pro-100"},
+{n:"GPT Pro 200",b:"GPT",low:600,prev:605,day:-0.8,wk:0,med:1115,shops:705,slug:"gpt-pro-200"},
+{n:"中转站",b:"其他",low:5,prev:5,day:0,wk:0,med:10,shops:865,slug:"api-gateway"},
+{n:"接码",b:"其他",low:0.01,prev:0.01,day:0,wk:0,med:2.30,shops:774,slug:"phone-verification"},
+{n:"Gmail",b:"其他",low:0.02,prev:0.02,day:0,wk:0,med:7.82,shops:452,slug:"gmail"},
+{n:"GPT Pro 500",b:"GPT",low:1595,prev:1595,day:0,wk:-7.7,med:3198,shops:305,slug:"gpt-pro-500"},
+{n:"GPT Team",b:"GPT",low:8.80,prev:9,day:-2.2,wk:-48,med:44.71,shops:297,slug:"gpt-team"},
+{n:"iCloud 邮箱",b:"其他",low:0.02,prev:0.02,day:0,wk:0,med:0.56,shops:244,slug:"icloud"},
+{n:"GPT Go",b:"GPT",low:27.89,prev:27.89,day:0,wk:0,med:39.60,shops:236,slug:"gpt-go"},
+{n:"GPT Free",b:"GPT",low:0.03,prev:0.03,day:0,wk:0,med:0.99,shops:230,slug:"gpt-free"},
+{n:"Grok Premium",b:"Grok",low:80.80,prev:100,day:-19,wk:-18,med:160,shops:217,slug:"grok-premium"},
+{n:"Outlook",b:"其他",low:0.02,prev:0.02,day:0,wk:0,med:0.92,shops:209,slug:"outlook"},
+{n:"Grok Super",b:"Grok",low:244,prev:244,day:0,wk:-27,med:420,shops:192,slug:"grok-super"},
+{n:"Claude Max 5x",b:"Claude",low:490,prev:490,day:0,wk:0,med:920,shops:189,slug:"claude-max-5x"},
+{n:"Grok Ultra",b:"Grok",low:428,prev:428,day:0,wk:0,med:770,shops:179,slug:"grok-ultra"},
+{n:"Grok Plus",b:"Grok",low:50,prev:45,day:11,wk:43,med:70,shops:174,slug:"grok-plus"},
+{n:"KYC",b:"其他",low:42,prev:42,day:0,wk:17,med:102,shops:173,slug:"kyc"},
+{n:"Claude Max 20x",b:"Claude",low:1050,prev:1050,day:0,wk:0,med:1885,shops:173,slug:"claude-max-20x"},
+{n:"Gemini Pro",b:"Gemini",low:3.30,prev:6,day:-45,wk:-43,med:13,shops:154,slug:"gemini-pro"},
+{n:"Gemini Ultra 20x",b:"Gemini",low:129,prev:129,day:0,wk:-18,med:315,shops:126,slug:"gemini-ultra-20x"},
+{n:"Gemini Ultra 5x",b:"Gemini",low:150,prev:149,day:0.7,wk:39,med:209,shops:122,slug:"gemini-ultra-5x"},
+{n:"Claude Pro",b:"Claude",low:140,prev:140,day:0,wk:0.7,med:180,shops:121,slug:"claude-pro"},
+{n:"Claude Free",b:"Claude",low:0.85,prev:1.20,day:-29,wk:0,med:10.80,shops:111,slug:"claude-free"},
+{n:"GPT Team 5x",b:"GPT",low:15,prev:30,day:-50,wk:-31,med:38.40,shops:101,slug:"gpt-team-5x"},
+{n:"Cursor",b:"其他",low:49.90,prev:49.90,day:0,wk:57,med:168,shops:81,slug:"cursor"},
+{n:"Grok Free",b:"Grok",low:0.02,prev:0.02,day:0,wk:0,med:0.23,shops:77,slug:"grok-free"},
+{n:"Muse",b:"其他",low:0.02,prev:0.02,day:0,wk:0,med:11.88,shops:66,slug:"muse"},
+{n:"虚拟卡",b:"其他",low:29.90,prev:15,day:99,wk:0,med:96,shops:57,slug:"vcc"},
+{n:"TikTok",b:"其他",low:1.38,prev:1.38,day:0,wk:0,med:16.50,shops:56,slug:"tiktok"},
+{n:"Telegram",b:"其他",low:0.18,prev:0.18,day:0,wk:-96,med:7,shops:30,slug:"telegram"},
+{n:"Apple ID",b:"其他",low:0.15,prev:0.15,day:0,wk:0,med:13.90,shops:19,slug:"apple-id"},
+{n:"Gemini Plus",b:"Gemini",low:7,prev:7,day:0,wk:-6.4,med:8.50,shops:19,slug:"gemini-plus"},
+{n:"SuperGrok Heavy",b:"Grok",low:345,prev:345,day:0,wk:292,med:670,shops:6,slug:"supergrok-heavy"},
+{n:"Claude Team",b:"Claude",low:1386,prev:1386,day:0,wk:503,med:1450,shops:4,slug:"claude-team"},
+{n:"PayPal",b:"其他",low:2,prev:2,day:0,wk:0,med:2153,shops:3,slug:"paypal"},
+{n:"Copilot",b:"其他",low:1,prev:1,day:0,wk:0,med:1,shops:2,slug:"copilot"},
+{n:"SuperGrok Lite",b:"Grok",low:998,prev:998,day:0,wk:0,med:998,shops:1,slug:"supergrok-lite"},
+{n:"X Premium",b:"其他",low:0.58,prev:0.58,day:0,wk:0,med:45,shops:4,slug:"x-premium"}
+];
+var OFFERS_BY_SLUG = {
+"gpt-plus": [
+{"s": "八戒小土豆", "p": "链动小铺", "price": 17.0, "stock": 14, "d": "PLUS-卡绑渠道-主打稳定", "t": null, "w": null, "sales": 5811, "u": "https://wzyp.cn/item/go9x6a"},
+{"s": "大头1号【源头货源】", "p": "链动小铺", "price": 18.7, "stock": 5, "d": "新注册的upi plus成品号，登录codex需要接马，（质保购物半小时内首登）", "t": "成品号", "w": "质保首登", "sales": 101, "u": "https://wzyp.cn/item/k3oscv"},
+{"s": "axzsd店", "p": "链动小铺", "price": 18.7, "stock": 16, "d": "Plus独享账号|·新注册的upi账号|·未接马·|购物30分钟内质保|自己改2fa不售后|codex需要接🐎", "t": "成品号", "w": "无质保", "sales": 4, "u": "https://wzyp.cn/item/myygns"},
+{"s": "码农", "p": "链动小铺", "price": 18.7, "stock": 16, "d": "Plus独享账号|·新注册的upi账号|·未接马·|购物30分钟内质保|自己改2fa不售后|codex需要接🐎", "t": "成品号", "w": "无质保", "sales": 3564, "u": "https://wzyp.cn/item/tnj09o"},
+{"s": "一苇的链动小铺", "p": "链动小铺", "price": 18.7, "stock": 19, "d": "Plus独享账号|·新注册的upi账号|·未接马·|购物30分钟内质保|自己改2fa不售后|codex需要接🐎", "t": "成品号", "w": "无质保", "sales": 1015, "u": "https://wzyp.cn/item/hpy8yn"},
+{"s": "team最后的余晖", "p": "链动小铺", "price": 18.7, "stock": 16, "d": "Plus独享账号|·新注册的upi账号|·未接马·|购物30分钟内质保|自己改2fa不售后|codex需要接🐎", "t": "成品号", "w": "无质保", "sales": 2046, "u": "https://wzyp.cn/item/ufdlco"},
+{"s": "马了个马", "p": "链动小铺", "price": 18.7, "stock": 16, "d": "Plus独享账号|·新注册的upi账号|·未接马·|购物30分钟内质保|自己改2fa不售后|codex需要接🐎", "t": "成品号", "w": "无质保", "sales": 122, "u": "https://wzyp.cn/item/b5z3kv"},
+{"s": "优质AI科技", "p": "链动小铺", "price": 18.7, "stock": 16, "d": "plus成品号，未接码（质保购物半小时内首登）", "t": "成品号", "w": "质保首登", "sales": 123509, "u": "https://wzyp.cn/item/jyz0qm"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 18.7, "stock": 20, "d": "Plus独享账号 · 新注册的upi账号 · 未接马 · 账密+2FA ·购物30分钟内质保", "t": "成品号", "w": "质保首登", "sales": null, "u": "https://aicdks.com/product/104014"},
+{"s": "Yushukeji", "p": "链动小铺", "price": 18.88, "stock": 15, "d": "手工注册高权重Gmail邮箱【适合想用自己邮箱注册账号长期充值Plus、Pro的用户】", "t": "代充", "w": null, "sales": 103031, "u": "https://wzyp.cn/item/3r3t5h"},
+{"s": "阿秋AI", "p": "16688", "price": 18.99, "stock": 19, "d": "gp源头Plus独享成品账号|· 家宽手搓 |· 未接马|· 账密+2FA· 质保首登· 诚招代理", "t": "成品号", "w": "质保首登", "sales": 2488, "u": "https://www.16688.com.cn/goods/G90917734"},
+{"s": "AI金牌供应商 | 对接：t2j4ybta", "p": "链动小铺", "price": 19.0, "stock": 5, "d": "新注册的upi plus成品号，登录codex需要接马，（质保购物半小时内首登）", "t": "成品号", "w": "质保首登", "sales": 169308, "u": "https://wzyp.cn/item/w2bpr5"},
+{"s": "梦幻店铺", "p": "链动小铺", "price": 19.0, "stock": 3, "d": "高质量自营- Plus 成品号 稳定版本", "t": "成品号", "w": null, "sales": 704, "u": "https://wzyp.cn/item/jq57tv"},
+{"s": "ai小铺888 招代理-分销码：ai888", "p": "链动小铺", "price": 19.0, "stock": 1, "d": "【plus】域名邮箱plus质保首登手搓upi渠道", "t": "成品号", "w": "质保首登", "sales": 51295, "u": "https://wzyp.cn/item/v4x5cg"},
+{"s": "aicloudhub", "p": "链动小铺", "price": 19.0, "stock": 8, "d": "【自营】Plus成品号未接马【质保首登，支持登录网页】混合邮箱-upi渠道", "t": "成品号", "w": "质保首登", "sales": 139890, "u": "https://wzyp.cn/item/qwpn1r"},
+{"s": "GOBBLE", "p": "链动小铺", "price": 19.4, "stock": 19, "d": "Plus独享账号|·新注册的upi账号|·未接马·|购物30分钟内质保|自己改2fa不售后|codex需要接🐎", "t": "成品号", "w": "无质保", "sales": 2755, "u": "https://wzyp.cn/item/39ze0w"},
+{"s": "鹰鹰小铺", "p": "链动小铺", "price": 19.55, "stock": 5, "d": "G Plus稳 未接马 质保首登", "t": "成品号", "w": "质保首登", "sales": 79376, "u": "https://wzyp.cn/item/j1pezf"},
+{"s": "小🐏阳AI精选店", "p": "链动小铺", "price": 19.72, "stock": 5, "d": "新注册的upi plus成品号，登录codex需要接马，（质保购物半小时内首登）", "t": "成品号", "w": "质保首登", "sales": 261, "u": "https://wzyp.cn/item/wghvuk"},
+{"s": "FT7", "p": "链动小铺", "price": 19.8, "stock": 11, "d": "Plus【未接马】家宽指纹注册", "t": "成品号", "w": null, "sales": 11811, "u": "https://wzyp.cn/item/3plz5q"},
+{"s": "AI-小伙计", "p": "链动小铺", "price": 19.8, "stock": 11, "d": "新开-吉皮T-家宽指纹-未接马 plus", "t": "成品号", "w": null, "sales": 26, "u": "https://wzyp.cn/item/bwyavr"},
+],
+"gpt-pro-100": [
+{"s": "杰克Ai", "p": "链动小铺", "price": 380.0, "stock": 1, "d": "【质保7天】Pro100成品号", "t": "成品号", "w": "质保7天", "sales": 358717, "u": "https://wzyp.cn/item/bz8dq7"},
+{"s": "码愿AI", "p": "链动小铺", "price": 403.0, "stock": 1, "d": "【质保7天】Pro100成品号", "t": "成品号", "w": "质保7天", "sales": 14131, "u": "https://wzyp.cn/item/3vz8os"},
+{"s": "Cursor 专卖", "p": "链动小铺", "price": 403.0, "stock": 1, "d": "【质保7天】Pro100成品号", "t": "成品号", "w": "质保7天", "sales": 5457, "u": "https://wzyp.cn/item/sjbagc"},
+{"s": "deepchat", "p": "链动小铺", "price": 427.0, "stock": 4, "d": "gro bot super 100刀官充保订阅", "t": "代充", "w": "质保全程", "sales": 73, "u": "https://wzyp.cn/item/69eoic"},
+{"s": "AI_云顶👑【源头认证】", "p": "链动小铺", "price": 455.0, "stock": 138, "d": "顶自营👑GP•Pro100（原5x） | 质保7天订阅 | 100刀套餐•月成品号•Codex", "t": "成品号", "w": "质保7天", "sales": 2258, "u": "https://wzyp.cn/item/fzxsjw"},
+{"s": "智铺 AI", "p": "链动小铺", "price": 460.0, "stock": 139, "d": "顶自营👑GP•Pro100（原5x） | 质保7天订阅 | 100刀套餐•月成品号•Codex", "t": "成品号", "w": "质保7天", "sales": 285, "u": "https://wzyp.cn/item/izbz55"},
+{"s": "yy货源", "p": "链动小铺", "price": 460.0, "stock": 6, "d": "【质保7天】PRO 100 成品号一个月", "t": "成品号", "w": "质保7天", "sales": 10664, "u": "https://wzyp.cn/item/bdt1ob"},
+{"s": "FT7", "p": "链动小铺", "price": 463.0, "stock": 1, "d": "【质保7天】Pro100成品号", "t": "成品号", "w": "质保7天", "sales": 11811, "u": "https://wzyp.cn/item/x9bbp6"},
+{"s": "Alexander", "p": "链动小铺", "price": 475.0, "stock": 6, "d": "【质保7天】PRO 100 成品号一个月", "t": "成品号", "w": "质保7天", "sales": 5896, "u": "https://wzyp.cn/item/4lnhde"},
+{"s": "52XUEAI-可开发票", "p": "16688", "price": 480.0, "stock": null, "d": "codex pro5x成品 一个月 质保15天", "t": "成品号", "w": "质保15天", "sales": null, "u": "https://www.16688.com.cn/goods/G29266772"},
+{"s": "52XUEAI", "p": "链动小铺", "price": 480.0, "stock": 7, "d": "codex pro5x成品 质保15天", "t": "成品号", "w": "质保15天", "sales": 1094, "u": "https://wzyp.cn/item/1riuwf"},
+{"s": "祖传手艺人", "p": "链动小铺", "price": 480.0, "stock": 2, "d": "G pro 5x 正价直充 成品号 质保订阅15天 有现货 拍之前请联系店主", "t": "成品号", "w": "质保15天", "sales": 3455, "u": "https://wzyp.cn/item/yphyt0"},
+],
+"gpt-pro-200": [
+{"s": "王哈哈", "p": "自建站", "price": 600.0, "stock": 7, "d": "【美区 IOS】GPT Pro 10x($100) CDK 可覆盖 （只能囤5天）", "t": "卡密", "w": null, "sales": null, "u": "https://whhaimall.com/products/pro5x"},
+{"s": "海海星星AI", "p": "链动小铺", "price": 635.0, "stock": 4, "d": "IOS渠道Codex PRO 10x（$100）CDK 官方正规充值 【质保订阅30天】", "t": "卡密", "w": "质保30天", "sales": 15437, "u": "https://wzyp.cn/item/c7b1xv"},
+{"s": "GOGO 商店", "p": "自建站", "price": 640.0, "stock": 25, "d": "【质保30天】 Pro 10x 1个月【官方代充】【正规卡冲】", "t": "代充", "w": "质保30天", "sales": null, "u": "https://pay.gogo77.top/products/【质保30天】 Pro 10x 【官方代充】【正规卡冲】"},
+{"s": "AI会员代充拼车", "p": "16688", "price": 648.0, "stock": null, "d": "codex pro200独享 14天", "t": null, "w": null, "sales": 65, "u": "https://www.16688.com.cn/goods/G31610991"},
+{"s": "无忧卡网🔥可开发票  AI源头供货商", "p": "16688", "price": 650.0, "stock": 1, "d": "pro 10x [埃及区] CDK 24小时充值 极致稳定 正价代充", "t": "卡密", "w": null, "sales": 1872, "u": "https://www.16688.com.cn/goods/G47196602"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 650.0, "stock": 44, "d": "G Codex pro10X 正规 卡冲 质保订阅30天 （人工交付）", "t": "代充", "w": "质保30天", "sales": null, "u": "https://aicdks.com/product/106448"},
+{"s": "起风了 · AI 订阅", "p": "自建站", "price": 660.0, "stock": 2, "d": "ChatGPT Pro 10X（ios美区）", "t": null, "w": null, "sales": null, "u": "https://shop.qifeng-ai.com/products/pro5"},
+{"s": "曼波AI", "p": "链动小铺", "price": 670.0, "stock": 7, "d": "【IOS美区/欧盟】Codex PRO 10x订阅充值 【质保30天】", "t": "代充", "w": "质保30天", "sales": 4809, "u": "https://wzyp.cn/item/da2is9"},
+{"s": "52AI店铺", "p": "链动小铺", "price": 675.0, "stock": 11, "d": "【自助充值】Pro 10x 官方直充月卡（质保掉订阅）", "t": "代充", "w": null, "sales": 14910, "u": "https://wzyp.cn/item/t83qag"},
+{"s": "个性个性AI源头批发", "p": "链动小铺", "price": 680.0, "stock": 426, "d": "【30天订阅质保】Codex Pro 10× 埃及区｜正规卡充", "t": "代充", "w": "质保30天", "sales": 2089, "u": "https://wzyp.cn/item/qicfl0"},
+{"s": "Ai小伙计-添加客服免手续费", "p": "链动小铺", "price": 680.0, "stock": 27, "d": "【质保订阅】IOS Pro 10x 1个月", "t": null, "w": "质保全程", "sales": 2749, "u": "https://wzyp.cn/item/d81m5d"},
+{"s": "各类低价对接汇总", "p": "链动小铺", "price": 682.0, "stock": 27, "d": "【质保订阅】IOS Pro 10x 1个月", "t": null, "w": "质保全程", "sales": 53819, "u": "https://wzyp.cn/item/dpwlxs"},
+],
+"api-gateway": [
+{"s": "PigCode", "p": "链动小铺", "price": 5.0, "stock": 19, "d": "PigCode-5额度", "t": null, "w": null, "sales": 1164, "u": "https://wzyp.cn/item/zh07jh"},
+{"s": "小灰灰的AI店铺", "p": "链动小铺", "price": 5.0, "stock": 96, "d": "aaa.xhhai.top中转站5元", "t": null, "w": null, "sales": 977, "u": "https://wzyp.cn/item/1v8fki"},
+{"s": "星枢", "p": "链动小铺", "price": 5.0, "stock": 4613, "d": "仅注册可以使用！注册码5额度", "t": null, "w": null, "sales": 2251, "u": "https://wzyp.cn/item/643udv"},
+{"s": "AI-MEMBER发卡网", "p": "自建站", "price": 5.0, "stock": null, "d": "【已禁止国内IP访问】【体验套餐】中转站API 可支持网页 不限时套餐 GPT纯血PRO 0.1x倍率 Claude code 1.2x倍率", "t": null, "w": null, "sales": null, "u": "https://www.ai-member.icu/item/66"},
+{"s": "G Mart", "p": "链动小铺", "price": 5.0, "stock": 11, "d": "Codex无限额度卡【2H】体验卡", "t": null, "w": null, "sales": 220, "u": "https://wzyp.cn/item/ku0y7u"},
+{"s": "煎饼果子（86）", "p": "链动小铺", "price": 5.0, "stock": 47, "d": "【86官转平台】-平台通用余额-5元", "t": null, "w": null, "sales": 5222, "u": "https://wzyp.cn/item/ashv3q"},
+{"s": "揽星百宝库", "p": "链动小铺", "price": 5.0, "stock": 8, "d": "揽星好转/余额（5刀）", "t": null, "w": null, "sales": 65, "u": "https://wzyp.cn/item/jc9aqz"},
+{"s": "商家2877", "p": "链动小铺", "price": 5.0, "stock": 8, "d": "余额兑换卡 · 体验卡 ¥5", "t": null, "w": null, "sales": 38, "u": "https://wzyp.cn/item/zn1m0t"},
+{"s": "Ricardo666", "p": "链动小铺", "price": 5.0, "stock": 6, "d": "Ricardo AI 5额度兑换码（国内直连）", "t": "卡密", "w": null, "sales": 475, "u": "https://wzyp.cn/item/gvrhpz"},
+{"s": "xem--API聚合站", "p": "链动小铺", "price": 5.0, "stock": 39, "d": "中转5额度", "t": null, "w": null, "sales": 4904, "u": "https://wzyp.cn/item/jooasw"},
+{"s": "CHANG", "p": "链动小铺", "price": 5.0, "stock": 23, "d": "CHANGAPI 5元额度", "t": null, "w": null, "sales": 174, "u": "https://wzyp.cn/item/21dwb9"},
+],
+"phone-verification": [
+{"s": "AI账号 · 直充 · 中转汇总", "p": "自建站", "price": 0.01, "stock": 143, "d": "【短效接码】OpenAI Codex 接码", "t": "成品号", "w": null, "sales": null, "u": "https://catcard.uk"},
+{"s": "老冯Ai小店", "p": "链动小铺", "price": 0.1, "stock": 377, "d": "所有一切接马服务｜Claude验证码｜短信验证码 | Codex接马 | 验证码接马", "t": "成品号", "w": null, "sales": 3377, "u": "https://wzyp.cn/item/kb2lco"},
+{"s": "Zoe源头小铺", "p": "链动小铺", "price": 0.1, "stock": 961, "d": "【自营】苹果iCloud邮箱 质保必定接马", "t": "成品号", "w": null, "sales": 2173, "u": "https://wzyp.cn/item/emm4zv"},
+{"s": "AI贝贝【分销码：aibeibei】", "p": "链动小铺", "price": 0.2, "stock": 52, "d": "Icloud 短效谷歌验证码 接马邮箱（注册openai专用）", "t": "成品号", "w": null, "sales": 239349, "u": "https://wzyp.cn/item/4bkgdt"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 0.22, "stock": 52, "d": "Icloud 短效谷歌验证码 接马邮箱（注册openai专用）", "t": "成品号", "w": null, "sales": null, "u": "https://aicdks.com/product/107234"},
+{"s": "小哈店铺", "p": "链动小铺", "price": 0.22, "stock": 52, "d": "Icloud 短效谷歌验证码 接马邮箱（注册openai专用）", "t": "成品号", "w": null, "sales": 674, "u": "https://wzyp.cn/item/4qe37d"},
+{"s": "玄奇仙市", "p": "链动小铺", "price": 0.22, "stock": 52, "d": "Icloud 短效谷歌验证码 接马邮箱（注册openai专用）", "t": "成品号", "w": null, "sales": 950, "u": "https://wzyp.cn/item/t01ib8"},
+{"s": "爱搜 AISO", "p": "链动小铺", "price": 0.22, "stock": 52, "d": "Icloud 短效谷歌验证码 接马邮箱（注册openai专用）", "t": "成品号", "w": null, "sales": 418, "u": "https://wzyp.cn/item/as40zd"},
+{"s": "Muse海贼团", "p": "16688", "price": 0.22, "stock": 24, "d": "Icloud 短效谷歌验证码 接马邮箱（注册openai专用）", "t": "成品号", "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G87014159"},
+{"s": "梦泽AI", "p": "链动小铺", "price": 0.22, "stock": 472, "d": "微软Outlook Hotmail空白邮箱 长效 可网页取件接验证码", "t": null, "w": null, "sales": 122667, "u": "https://wzyp.cn/item/uj00ln"},
+{"s": "小头", "p": "链动小铺", "price": 0.22, "stock": 472, "d": "微软Outlook Hotmail空白邮箱 长效 可网页取件接验证码", "t": null, "w": null, "sales": 131569, "u": "https://wzyp.cn/item/b5ctje"},
+{"s": "爪爪AI专卖(对接实力号商)", "p": "链动小铺", "price": 0.22, "stock": 2467, "d": "【自营】G Free -未接🐎（ic/outlook邮箱)—可生图可冲plus", "t": "成品号", "w": null, "sales": 3254, "u": "https://wzyp.cn/item/l9q9q8"},
+],
+"gmail": [
+{"s": "123", "p": "链动小铺", "price": 0.02, "stock": 4727, "d": "源神启动ic邮箱(全项目)可测！", "t": null, "w": null, "sales": 17701, "u": "https://wzyp.cn/item/k7mo9c"},
+{"s": "Ai搭档", "p": "链动小铺", "price": 0.02, "stock": 4737, "d": "源神启动ic邮箱(全项目)可测！", "t": null, "w": null, "sales": 512921, "u": "https://wzyp.cn/item/qrpn5n"},
+{"s": "ddd666", "p": "链动小铺", "price": 0.02, "stock": 4727, "d": "源神启动ic邮箱(全项目)可测！", "t": null, "w": null, "sales": 2338, "u": "https://wzyp.cn/item/jbe316"},
+{"s": "怪兽源头小铺【对接:guai】", "p": "链动小铺", "price": 0.02, "stock": 4737, "d": "源神启动ic邮箱(全项目)可测！", "t": null, "w": null, "sales": 20647, "u": "https://wzyp.cn/item/m3dhkc"},
+{"s": "梦泽AI", "p": "链动小铺", "price": 0.03, "stock": 4727, "d": "源神启动ic邮箱(全项目)可测！", "t": null, "w": null, "sales": 122667, "u": "https://wzyp.cn/item/e9tfwc"},
+{"s": "Oiai", "p": "链动小铺", "price": 0.03, "stock": 4727, "d": "源神启动ic邮箱(全项目)可测！", "t": null, "w": null, "sales": 41558, "u": "https://wzyp.cn/item/upy39j"},
+{"s": "GPT充值", "p": "自建站", "price": 0.05, "stock": null, "d": "全新美国 mail.com 邮箱｜网页版可登录｜干净无绑定", "t": null, "w": null, "sales": null, "u": "https://upgrade.xiaoheiwan.com"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 0.11, "stock": null, "d": "谷歌邮箱注册教程（含outlook及Proton）", "t": null, "w": null, "sales": null, "u": "https://aicdks.com/product/102597"},
+{"s": "蔚莱云Ai出海跨境账号", "p": "自建站", "price": 0.15, "stock": null, "d": "【推荐脚本使用】【Firstmail邮箱】IMAP已激活 | 可用于注册（批发0.1元/个）", "t": null, "w": null, "sales": null, "u": "https://web3chirou.com/item/42"},
+{"s": "Chineseworkshops", "p": "链动小铺", "price": 0.2, "stock": 21, "d": "IC，格式： 邮箱----密码----2FA，已注册gqt", "t": "成品号", "w": null, "sales": 18309, "u": "https://wzyp.cn/item/41bpee"},
+{"s": "shuwang23", "p": "链动小铺", "price": 0.2, "stock": 20, "d": "域名邮箱", "t": null, "w": null, "sales": 12321, "u": "https://wzyp.cn/item/ntsk3p"},
+{"s": "KingMax", "p": "链动小铺", "price": 0.2, "stock": 20, "d": "域名邮箱", "t": null, "w": null, "sales": 3980, "u": "https://wzyp.cn/item/jgwn1v"},
+],
+"gpt-pro-500": [
+{"s": "各类低价对接汇总", "p": "链动小铺", "price": 1595.0, "stock": 35, "d": "G codex500刀50X成品号（质保首登）看脸版", "t": "成品号", "w": "质保首登", "sales": 53819, "u": "https://wzyp.cn/item/6dc5rv"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 1600.0, "stock": 14, "d": "G codex 50X 500刀成品号（质保订阅两天）", "t": "成品号", "w": "质保2天", "sales": null, "u": "https://aicdks.com/product/108819"},
+{"s": "AI OPC", "p": "链动小铺", "price": 1624.0, "stock": 6, "d": "G PRO 25X 500刀档位 特价，运气好用一个月", "t": null, "w": null, "sales": 163, "u": "https://wzyp.cn/item/9e6goi"},
+{"s": "Alexander", "p": "链动小铺", "price": 1750.0, "stock": 14, "d": "G codex 50X 500刀成品号（质保订阅两天）", "t": "成品号", "w": "质保2天", "sales": 5896, "u": "https://wzyp.cn/item/4vnkfa"},
+{"s": "祖传手艺人", "p": "链动小铺", "price": 1800.0, "stock": 7, "d": "G pro 500 （50X）正价直充 成品号 质保订阅30天 新号现开 拍之前请联系店主", "t": "成品号", "w": "质保30天", "sales": 3455, "u": "https://wzyp.cn/item/apj8vt"},
+{"s": "AI会员代充拼车", "p": "16688", "price": 1888.0, "stock": null, "d": "codex pro500独享 14天", "t": null, "w": null, "sales": 65, "u": "https://www.16688.com.cn/goods/G14771695"},
+{"s": "ai能量小铺", "p": "链动小铺", "price": 1900.0, "stock": 7, "d": "codex 500刀成品号 质保订阅 不保封号 全新独享（无重置卡）", "t": "成品号", "w": "质保全程", "sales": 2290, "u": "https://wzyp.cn/item/9yghkt"},
+{"s": "🛍 壹号铺", "p": "链动小铺", "price": 1954.0, "stock": 20, "d": "Codex Pro 25× 成品号｜独家渠道", "t": "成品号", "w": null, "sales": 638, "u": "https://wzyp.cn/item/fln6t3"},
+{"s": "杰克Ai", "p": "链动小铺", "price": 1999.0, "stock": 1, "d": "极低价开g*t Pro500焚决", "t": null, "w": null, "sales": 358717, "u": "https://wzyp.cn/item/96kwy5"},
+{"s": "凌越穹顶", "p": "自建站", "price": 2200.0, "stock": 3, "d": "ChatGPT Pro 500 成品号｜一个月｜保订阅·封号按比例退款", "t": "成品号", "w": "质保全程", "sales": null, "u": "https://faka.dawnform.top/products/chatgpt-pro-500-account-monthly"},
+{"s": "皮神小铺", "p": "链动小铺", "price": 2350.0, "stock": 8, "d": "Codex Pro 500 pro 日区成品号+2重置卡+500刀api 质保30天订阅", "t": "成品号", "w": "质保30天", "sales": 294, "u": "https://wzyp.cn/item/37hq01"},
+{"s": "梦泽AI", "p": "链动小铺", "price": 2400.0, "stock": 3, "d": "（质保30天订阅）Pro500日区实卡成品号", "t": "成品号", "w": "质保30天", "sales": 122667, "u": "https://wzyp.cn/item/1va5mr"},
+],
+"gpt-team": [
+{"s": "咕咕嘎嘎", "p": "链动小铺", "price": 8.8, "stock": 27, "d": "首轮标准周限team没有五小时，不是5X 11.13 22点左右t 默认口水车", "t": null, "w": null, "sales": 124448, "u": "https://wzyp.cn/item/o49dbz"},
+{"s": "怪兽源头小铺【对接:guai】", "p": "链动小铺", "price": 8.8, "stock": 27, "d": "首轮标准周限team没有五小时，不是5X 11.13 22点左右t 默认口水车", "t": null, "w": null, "sales": 20647, "u": "https://wzyp.cn/item/s17egt"},
+{"s": "牟利ai", "p": "链动小铺", "price": 8.8, "stock": 27, "d": "首轮标准周限team没有五小时，不是5X 11.13 22点左右t 默认口水车", "t": null, "w": null, "sales": 543362, "u": "https://wzyp.cn/item/wggb5i"},
+{"s": "token", "p": "链动小铺", "price": 9.06, "stock": 26, "d": "首轮标准周限team没有五小时，不是5X 11.13 22点左右t 默认口水车", "t": null, "w": null, "sales": 220, "u": "https://wzyp.cn/item/6bz5dt"},
+{"s": "爪爪AI专卖(对接实力号商)", "p": "链动小铺", "price": 9.2, "stock": 27, "d": "首轮标准周限team没有五小时，不是5X 11.13 22点左右t 默认口水车", "t": null, "w": null, "sales": 3254, "u": "https://wzyp.cn/item/ygtiig"},
+{"s": "小头", "p": "链动小铺", "price": 9.24, "stock": 27, "d": "首轮标准周限team没有五小时，不是5X 11.13 22点左右t 默认口水车", "t": null, "w": null, "sales": 131569, "u": "https://wzyp.cn/item/nhdivl"},
+{"s": "一梦低价货源", "p": "链动小铺", "price": 9.24, "stock": 27, "d": "首轮标准周限team没有五小时，不是5X 11.13 20点左右t 默认口水车", "t": null, "w": null, "sales": 4390, "u": "https://wzyp.cn/item/byrmca"},
+{"s": "幽羊 AI", "p": "链动小铺", "price": 9.3, "stock": 26, "d": "首轮标准周限team没有五小时，不是5X 11.13 22点左右t 默认口水车", "t": null, "w": null, "sales": 46186, "u": "https://wzyp.cn/item/tl2zes"},
+{"s": "奥特曼严选", "p": "链动小铺", "price": 9.6, "stock": 1, "d": "长效 teamx1 用到母号爆炸", "t": null, "w": null, "sales": 53240, "u": "https://wzyp.cn/item/2xifmr"},
+{"s": "爱搜 AISO", "p": "链动小铺", "price": 9.68, "stock": 26, "d": "首轮标准周限team没有五小时，不是5X 11.13 22点左右t 默认口水车", "t": null, "w": null, "sales": 418, "u": "https://wzyp.cn/item/6dmykx"},
+{"s": "大猪蹄子", "p": "链动小铺", "price": 9.68, "stock": 26, "d": "首轮标准周限team没有五小时，不是5X 11.13 22点左右t 默认口水车", "t": null, "w": null, "sales": 548, "u": "https://wzyp.cn/item/924yi6"},
+{"s": "优质AI科技", "p": "链动小铺", "price": 9.68, "stock": 35, "d": "首轮标准周限team没有五小时，不是5X 11.13 20点左右t 默认口水车", "t": null, "w": null, "sales": 123509, "u": "https://wzyp.cn/item/upp50b"},
+],
+"icloud": [
+{"s": "柴犬 AI", "p": "16688", "price": 0.02, "stock": 23, "d": "【稳定】iCloud 隐私邮箱｜无限收件, 长效邮箱｜ (可用 21 天) 0.018", "t": null, "w": null, "sales": 631, "u": "https://www.16688.com.cn/goods/G23254081"},
+{"s": "乐天图书馆", "p": "链动小铺", "price": 0.02, "stock": 39, "d": "【稳定可用】iCloud隐私邮箱|不分裂|通用项目", "t": null, "w": null, "sales": 41751, "u": "https://wzyp.cn/item/e5dqj1"},
+{"s": "怪兽源头小铺【对接:guai】", "p": "链动小铺", "price": 0.03, "stock": 30966, "d": "GFree-iCloud-域名混合|邮箱|未接马| 生图 | 一号一住宅ip · 账密+2FA 大量招代理", "t": "成品号", "w": null, "sales": 20647, "u": "https://wzyp.cn/item/3xya7g"},
+{"s": "晨风Ai｜源头直供", "p": "链动小铺", "price": 0.03, "stock": 30966, "d": "GFree-iCloud-域名混合|邮箱|未接马| 生图 | 一号一住宅ip · 账密+2FA 大量招代理", "t": "成品号", "w": null, "sales": 409, "u": "https://wzyp.cn/item/3ql3wv"},
+{"s": "梦泽AI", "p": "链动小铺", "price": 0.03, "stock": 30966, "d": "GFree-iCloud-域名混合|邮箱|未接马| 生图 | 一号一住宅ip · 账密+2FA 大量招代理", "t": "成品号", "w": null, "sales": 122667, "u": "https://wzyp.cn/item/l2po3x"},
+{"s": "蚂蚁AI", "p": "链动小铺", "price": 0.03, "stock": 30966, "d": "GFree-iCloud-域名混合|邮箱|未接马| 生图 | 一号一住宅ip · 账密+2FA 大量招代理", "t": "成品号", "w": null, "sales": 203904, "u": "https://wzyp.cn/item/mft8ka"},
+{"s": "玄奇仙市", "p": "链动小铺", "price": 0.03, "stock": 30966, "d": "GFree-iCloud-域名混合|邮箱|未接马| 生图 | 一号一住宅ip · 账密+2FA 大量招代理", "t": "成品号", "w": null, "sales": 950, "u": "https://wzyp.cn/item/ekj0fc"},
+{"s": "爪爪AI专卖(对接实力号商)", "p": "链动小铺", "price": 0.03, "stock": 30966, "d": "GFree-iCloud-域名混合|邮箱|未接马| 生图 | 一号一住宅ip · 账密+2FA 大量招代理", "t": "成品号", "w": null, "sales": 3254, "u": "https://wzyp.cn/item/i54spj"},
+{"s": "小头", "p": "链动小铺", "price": 0.03, "stock": 20004, "d": "iCloud苹果邮箱", "t": null, "w": null, "sales": 131569, "u": "https://wzyp.cn/item/tah21k"},
+{"s": "卡网大全", "p": "链动小铺", "price": 0.04, "stock": 30966, "d": "Free 成品号｜iCloud/域名混合邮箱｜未接马｜一号一住宅IP｜账密+2FA", "t": "成品号", "w": null, "sales": 6, "u": "https://wzyp.cn/item/kyxfox"},
+{"s": "123", "p": "链动小铺", "price": 0.04, "stock": 50142, "d": "【003长效】icloud隐私邮箱，发货格式：邮箱----URL；日产1w，量大可谈", "t": null, "w": null, "sales": 17701, "u": "https://wzyp.cn/item/yt5vcz"},
+{"s": "各类低价对接汇总", "p": "链动小铺", "price": 0.05, "stock": 30966, "d": "GFree-iCloud-域名混合|邮箱|未接马| 生图 | 一号一住宅ip · 账密+2FA 大量招代理", "t": "成品号", "w": null, "sales": 53819, "u": "https://wzyp.cn/item/mx9bjq"},
+],
+"gpt-go": [
+{"s": "凌越穹顶", "p": "自建站", "price": 27.89, "stock": 16, "d": "ChatGPT Go 月卡 | 埃及区官方网页端充值 | Free 新开 | 自动发货【质保30天】", "t": "代充", "w": "质保30天", "sales": null, "u": "https://faka.dawnform.top/products/gpt-go-official-recharge"},
+{"s": "王哈哈", "p": "自建站", "price": 28.0, "stock": 462, "d": "【官方充值】卡充 GPT GO CDK", "t": "卡密", "w": null, "sales": null, "u": "https://whhaimall.com/products/chatgpt-go"},
+{"s": "克劳德批发（对接马：ccmax）", "p": "链动小铺", "price": 28.0, "stock": 20, "d": "🔥【秒充】G|P|T 埃及区Go自助充值卡密 质保30天订阅（不可覆盖）", "t": "卡密", "w": "质保30天", "sales": 723, "u": "https://wzyp.cn/item/hkpekl"},
+{"s": "KKfaka", "p": "自建站", "price": 28.0, "stock": 1, "d": "ChatGPT Go 埃及卡付代充 （同步官方售后）", "t": "代充", "w": null, "sales": null, "u": "https://kkfaka.xyz/products/card-ago"},
+{"s": "沐风AI codex源头 诚招代理", "p": "链动小铺", "price": 28.5, "stock": 27, "d": "【官方充值】Codex Go [埃及] CDK 质保订阅30天", "t": "卡密", "w": "质保30天", "sales": 2713, "u": "https://wzyp.cn/item/pqmumh"},
+{"s": "沐风小铺", "p": "自建站", "price": 28.5, "stock": 1, "d": "【官方充值】埃及 ChatGPT GO CDK", "t": "卡密", "w": null, "sales": null, "u": "https://mfhubs.com/products/kafu_eg_gpt_5"},
+{"s": "AI源头(销量第一,发票可开,GP,T /codex源头,有平台保障）", "p": "16688", "price": 28.96, "stock": 15, "d": "🔥🔥🔥【官网正价直充】GP,T,/CODEX GO 月卡代充｜质保30天｜新开/续费均可｜自动发货", "t": "代充", "w": "质保30天", "sales": 22, "u": "https://www.16688.com.cn/goods/G92526341"},
+{"s": "Muse海贼团", "p": "16688", "price": 29.16, "stock": 44, "d": "Codex Go【官方直冲】卡密可囤🔥24小时自助充值🔥【质保订阅30天带账单】", "t": "卡密", "w": "质保30天", "sales": null, "u": "https://www.16688.com.cn/goods/G47020944"},
+{"s": "⠀⠀", "p": "自建站", "price": 29.99, "stock": 20, "d": "埃及Go 月卡|官方直充自己账号|质保订阅一个月| 无地区限制 极速秒到 可囤", "t": "代充", "w": "质保30天", "sales": null, "u": "https://lu-box.me/products/GO"},
+{"s": "GiPiTa 菲区源头 诚招代理", "p": "16688", "price": 29.99, "stock": 15, "d": "埃及Go 月卡|官方直充自己账号|质保订阅一个月| 无地区限制 极速秒到 可囤一周", "t": "代充", "w": "质保30天", "sales": 5134, "u": "https://www.16688.com.cn/goods/G13911087"},
+{"s": "CC卡网", "p": "自建站", "price": 29.99, "stock": 3, "d": "官方充值/正价代充 Go CDK 埃区 24小时自动充值 质保订阅", "t": "卡密", "w": "质保全程", "sales": null, "u": "https://cccrad.uk/products/gpt-go-egypt"},
+{"s": "秋九一AI直购", "p": "链动小铺", "price": 30.0, "stock": 50, "d": "【官方充值】GP。T Go 埃及区 卡充CDK 一个月（质保订阅）", "t": "卡密", "w": "质保全程", "sales": 75, "u": "https://wzyp.cn/item/qt7ayr"},
+],
+"gpt-free": [
+{"s": "爪爪AI专卖(对接实力号商)", "p": "链动小铺", "price": 0.03, "stock": 2902, "d": "codex free号--账密2fa（未接马）", "t": "成品号", "w": null, "sales": 3254, "u": "https://wzyp.cn/item/md4l8h"},
+{"s": "我不是号神", "p": "链动小铺", "price": 0.03, "stock": 2902, "d": "codex free号--账密2fa（未接马）", "t": "成品号", "w": null, "sales": 68848, "u": "https://wzyp.cn/item/4vlfmu"},
+{"s": "沐沐的店", "p": "链动小铺", "price": 0.03, "stock": 8531, "d": "codex--- free号---可反代生图---带账密2fa", "t": "成品号", "w": null, "sales": 10353, "u": "https://wzyp.cn/item/1lkm45"},
+{"s": "云趣AI", "p": "链动小铺", "price": 0.04, "stock": 2902, "d": "codex free号--账密2fa（未接马）", "t": "成品号", "w": null, "sales": 14, "u": "https://wzyp.cn/item/jx40oi"},
+{"s": "QX店铺 - 源头ai - 对接：QINXI", "p": "16688", "price": 0.04, "stock": 767, "d": "G free普号成品号 | OpenAI 普通号 | 部分有试用 | AT | 可反代生图 | 一号一纯净住宅ip", "t": "成品号", "w": null, "sales": 1348, "u": "https://www.16688.com.cn/goods/G79957618"},
+{"s": "Muse海贼团", "p": "16688", "price": 0.04, "stock": 767, "d": "G free普号成品号 | OpenAI 普通号 | 部分有试用 | AT | 可反代生图 | 一号一纯净住宅ip", "t": "成品号", "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G30122097"},
+{"s": "阿秋AI", "p": "16688", "price": 0.05, "stock": 1177, "d": "G free普号成品号 | OpenAI 普通号 | 部分有试用 | AT | 可反代生图 | 一号一纯净住宅ip", "t": "成品号", "w": null, "sales": 2488, "u": "https://www.16688.com.cn/goods/G51672089"},
+{"s": "比特拈花", "p": "链动小铺", "price": 0.05, "stock": 79, "d": "G free普号 |只可用于反代生图 | 一号一纯净住宅ip", "t": "成品号", "w": null, "sales": 4808, "u": "https://wzyp.cn/item/j45omm"},
+{"s": "GPT充值", "p": "自建站", "price": 0.05, "stock": null, "d": "GPT普号长效无SK [账号--密码--邮密--rt]", "t": "成品号", "w": null, "sales": null, "u": "https://upgrade.xiaoheiwan.com"},
+{"s": "AI海外账号", "p": "16688", "price": 0.06, "stock": 1177, "d": "G free普号成品号 | OpenAI 普通号 | 部分有试用 | AT | 可反代生图 | 一号一纯净住宅ip", "t": "成品号", "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G71494522"},
+{"s": "ai跑起来(开发票咨询客服)", "p": "16688", "price": 0.06, "stock": 1187, "d": "G free普号成品号 | OpenAI 普通号 | 部分有试用 | AT | 可反代生图 | 一号一纯净住宅ip", "t": "成品号", "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G42763663"},
+{"s": "办办ai", "p": "16688", "price": 0.06, "stock": 1177, "d": "G free普号成品号 | OpenAI 普通号 | 部分有试用 | AT | 可反代生图 | 一号一纯净住宅ip", "t": "成品号", "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G20804145"},
+],
+"grok-premium": [
+{"s": "大个儿", "p": "链动小铺", "price": 80.8, "stock": 2, "d": "Supergro 短效会员号 -- 带SSO", "t": null, "w": null, "sales": 1573, "u": "https://wzyp.cn/item/5n02sn"},
+{"s": "AI 官方订阅代充｜ChatGPT Plus、Claude、Gemini、Grok 充值", "p": "自建站", "price": 100.0, "stock": null, "d": "Grok Super直充卡密（1个月）", "t": "卡密", "w": null, "sales": null, "u": "https://aishop.homes/item/31"},
+{"s": "王哈哈", "p": "自建站", "price": 105.0, "stock": 17, "d": "【官方充值】卡充 Grok Premium CDK", "t": "卡密", "w": null, "sales": null, "u": "https://whhaimall.com/products/grok-Premium"},
+{"s": "夏天ai", "p": "链动小铺", "price": 105.0, "stock": 10, "d": "GroK Premium （蓝V+Bot+gpok 4X） 月卡", "t": null, "w": null, "sales": 70, "u": "https://wzyp.cn/item/asfnti"},
+{"s": "ai夏天", "p": "云猫寄售", "price": 105.0, "stock": 10, "d": "GroK Premium （蓝V+Bot+gpok 4X） 月卡", "t": null, "w": null, "sales": 4905, "u": "https://catfk.com/item/j20gpt"},
+{"s": "沐风小铺", "p": "自建站", "price": 110.0, "stock": 1, "d": "【官方充值】Grok Premium CDK", "t": "卡密", "w": null, "sales": null, "u": "https://shop.mfttai.com/products/kafu_us_grok_30"},
+{"s": "GiPiTa 菲区源头 诚招代理", "p": "16688", "price": 110.0, "stock": 10, "d": "美区|卡冲官方充值 Gork Premium CDK", "t": "卡密", "w": null, "sales": 5134, "u": "https://www.16688.com.cn/goods/G54981148"},
+{"s": "沐风AI codex源头 诚招代理", "p": "链动小铺", "price": 110.0, "stock": 5, "d": "【官方充值】卡充GroK Premium 30$质保30天订阅", "t": "代充", "w": "质保30天", "sales": 2713, "u": "https://wzyp.cn/item/ymtgfv"},
+{"s": "👑NEON AI｜霓虹玩家AI👑(专注精品✨)🔥", "p": "云猫寄售", "price": 114.0, "stock": 10, "d": "GroK Premium （蓝V+Bot+gpok 4X） 月卡", "t": null, "w": null, "sales": 84, "u": "https://catfk.com/item/uvzrbm"},
+{"s": "AI gogo渠道 （招代理对接码：gogo）", "p": "链动小铺", "price": 115.0, "stock": 21, "d": "卡充GroK Premium 30$【官冲】 质保30天订阅", "t": "代充", "w": "质保30天", "sales": 13921, "u": "https://wzyp.cn/item/peko2r"},
+{"s": "Super AI 苏帕AI的小铺 全网底价 对接码：yahello", "p": "链动小铺", "price": 115.0, "stock": 10, "d": "【新版GroK三合一】美区卡充GroK Premium 30$【官冲】 质保30天订阅", "t": "代充", "w": "质保30天", "sales": 44292, "u": "https://wzyp.cn/item/zr9dw4"},
+{"s": "Muse海贼团", "p": "16688", "price": 119.0, "stock": 9, "d": "美区|卡冲官方充值 Gork Premium CDK", "t": "卡密", "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G71611600"},
+],
+"outlook": [
+{"s": "GPT充值", "p": "自建站", "price": 0.02, "stock": null, "d": "微软邮箱(长效) 不需要手机验证", "t": null, "w": null, "sales": null, "u": "https://upgrade.xiaoheiwan.com"},
+{"s": "池易杂货铺", "p": "链动小铺", "price": 0.03, "stock": 11983, "d": "hotmail二手邮箱", "t": null, "w": null, "sales": 13285, "u": "https://wzyp.cn/item/i2synq"},
+{"s": "老湿集", "p": "链动小铺", "price": 0.04, "stock": 5521, "d": "outlook 长效邮箱", "t": null, "w": null, "sales": 5679, "u": "https://wzyp.cn/item/1pgtj9"},
+{"s": "AI小铺", "p": "链动小铺", "price": 0.05, "stock": 186, "d": "【特价处理】全新长效Outlook网页号【全新未使用，直接发账号】", "t": "成品号", "w": null, "sales": 4369, "u": "https://wzyp.cn/item/50agf3"},
+{"s": "洒脱AI源头站", "p": "链动小铺", "price": 0.08, "stock": 18, "d": "outlook德国邮箱", "t": null, "w": null, "sales": 343, "u": "https://wzyp.cn/item/p5p4bt"},
+{"s": "Muse海贼团", "p": "16688", "price": 0.08, "stock": 49, "d": "G free普号 | hotmail邮箱 | 账密+2fa+AT | 生图 | 未接马 | 住宅ip | 一号一ip", "t": "成品号", "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G90952243"},
+{"s": "Sunny", "p": "链动小铺", "price": 0.09, "stock": 185, "d": "outlook/hotmail邮箱(已授权oauth2，IMAP GRAPH)", "t": null, "w": null, "sales": 3603, "u": "https://wzyp.cn/item/hwxt55"},
+{"s": "花生店铺", "p": "自建站", "price": 0.1, "stock": null, "d": "Gpt-Free普号 | 超稳定 | codex未接码 | 账密 AT | 可生图 | outlook邮箱 | 单个起 | 家宽IP", "t": "成品号", "w": null, "sales": null, "u": "https://store.codesky.qzz.io/item/12"},
+{"s": "主流Ai铺", "p": "链动小铺", "price": 0.1, "stock": 84, "d": "outlook邮箱", "t": null, "w": null, "sales": 3767, "u": "https://wzyp.cn/item/2a792o"},
+{"s": "雨辉小店", "p": "链动小铺", "price": 0.1, "stock": 99, "d": "outlook邮箱", "t": null, "w": null, "sales": 15972, "u": "https://wzyp.cn/item/59plhp"},
+{"s": "codex free", "p": "链动小铺", "price": 0.1, "stock": 3, "d": "gro free 微软邮箱 cpa/sub2 json反代 可用gro-4.7", "t": null, "w": null, "sales": 50166, "u": "https://wzyp.cn/item/wx9l4j"},
+{"s": "鸭鸭小店", "p": "16688", "price": 0.1, "stock": 33, "d": "Hotmail_长效 OAuth2【已绑辅助邮箱】", "t": null, "w": null, "sales": 200, "u": "https://www.16688.com.cn/goods/G35127735"},
+],
+"grok-super": [
+{"s": "超级GP源头（分销qz666）", "p": "链动小铺", "price": 244.0, "stock": 1, "d": "SuperGroK30天【GroK Super + Cursor Super】", "t": null, "w": null, "sales": 2621, "u": "https://wzyp.cn/item/x29ow6"},
+{"s": "一梦低价货源", "p": "链动小铺", "price": 251.0, "stock": 1, "d": "SuperGroK30天【GroK Super + Cursor Super】", "t": null, "w": null, "sales": 4390, "u": "https://wzyp.cn/item/ipvfk2"},
+{"s": "AI生产队", "p": "链动小铺", "price": 259.0, "stock": 1, "d": "SuperGroK30天【GroK Super + Cursor Super】", "t": null, "w": null, "sales": 2784, "u": "https://wzyp.cn/item/6l1mta"},
+{"s": "账号制造者", "p": "链动小铺", "price": 259.0, "stock": 1, "d": "SuperGroK30天【GroK Super + Cursor Super】", "t": null, "w": null, "sales": 20199, "u": "https://wzyp.cn/item/udoj4x"},
+{"s": "竹子猫小卖部 | 对接码：fbjb", "p": "链动小铺", "price": 259.0, "stock": 1, "d": "SuperGroK30天【GroK Super + Cursor Super】", "t": null, "w": null, "sales": 32084, "u": "https://wzyp.cn/item/k93j1t"},
+{"s": "龙腾专卖店", "p": "链动小铺", "price": 259.0, "stock": 1, "d": "SuperGroK30天【GroK Super + Cursor Super】", "t": null, "w": null, "sales": 7042, "u": "https://wzyp.cn/item/zcqbk7"},
+{"s": "牛牛ai专卖店", "p": "链动小铺", "price": 259.0, "stock": 1, "d": "SuperGroK30天【GroK Super + Cursor Super】", "t": null, "w": null, "sales": 7979, "u": "https://wzyp.cn/item/zt79i8"},
+{"s": "👑XAI店铺（全品类✨超市）🔥", "p": "链动小铺", "price": 263.0, "stock": 1, "d": "SuperGroK30天【GroK Super + Cursor Super】", "t": null, "w": null, "sales": 777, "u": "https://wzyp.cn/item/hud4qh"},
+{"s": "小头", "p": "链动小铺", "price": 263.0, "stock": 1, "d": "SuperGroK30天【GroK Super + Cursor Super】", "t": null, "w": null, "sales": 131569, "u": "https://wzyp.cn/item/evmzs9"},
+{"s": "Ai源", "p": "链动小铺", "price": 263.0, "stock": 1, "d": "SuperGroK30天【GroK Super + Cursor Super】", "t": null, "w": null, "sales": 6514, "u": "https://wzyp.cn/item/hu7gsu"},
+{"s": "deepchat", "p": "链动小铺", "price": 263.0, "stock": 1, "d": "SuperGroK30天【GroK Super + Cursor Super】", "t": null, "w": null, "sales": 73, "u": "https://wzyp.cn/item/765o23"},
+{"s": "AI批发的杂货店", "p": "链动小铺", "price": 263.0, "stock": 1, "d": "SuperGroK30天【GroK Super + Cursor Super】", "t": null, "w": null, "sales": 618, "u": "https://wzyp.cn/item/840n02"},
+],
+"claude-max-5x": [
+{"s": "AI工具大全", "p": "链动小铺", "price": 490.0, "stock": 4, "d": "Claude Max 5✖️成品号 订阅质保", "t": "成品号", "w": "质保全程", "sales": 92, "u": "https://wzyp.cn/item/cfhgvj"},
+{"s": "MAX Ai", "p": "链动小铺", "price": 650.0, "stock": 5, "d": "Claude Max 5", "t": null, "w": null, "sales": 104, "u": "https://wzyp.cn/item/d40cnc"},
+{"s": "兔子发卡", "p": "自建站", "price": 720.0, "stock": null, "d": "Claude Max 官方充值月卡（Max 5x）", "t": "代充", "w": null, "sales": null, "u": "https://tuzifaka.net/buy/32"},
+{"s": "OneAiPss 商店【源头直供/招代理】", "p": "链动小铺", "price": 760.0, "stock": 36, "d": "Claude Max5x（极速到账 / 官方正规流水）", "t": "代充", "w": null, "sales": 3680, "u": "https://wzyp.cn/item/m0gh4x"},
+{"s": "GetVIP", "p": "自建站", "price": 768.0, "stock": null, "d": "Claude 人工代充 Max 5×", "t": "代充", "w": null, "sales": null, "u": "https://getvip.pro/product/claude"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 779.0, "stock": 51, "d": "Claude 5X【质保订阅】（IOS 渠道正价代充）", "t": "代充", "w": "质保全程", "sales": null, "u": "https://aicdks.com/product/102211"},
+{"s": "与世隔绝的AI小店", "p": "链动小铺", "price": 779.0, "stock": 51, "d": "Claude 5X【质保订阅】（IOS 渠道正价代充）", "t": "代充", "w": "质保全程", "sales": 20740, "u": "https://wzyp.cn/item/ffbcdi"},
+{"s": "源头AI - Bot", "p": "链动小铺", "price": 789.0, "stock": 51, "d": "Claude 5X【质保订阅】（IOS 渠道正价代充）", "t": "代充", "w": "质保全程", "sales": 10541, "u": "https://wzyp.cn/item/3rts4z"},
+{"s": "AI接码", "p": "链动小铺", "price": 789.0, "stock": 51, "d": "Claude 5X【质保订阅】（IOS 渠道正价代充）", "t": "代充", "w": "质保全程", "sales": 3592, "u": "https://wzyp.cn/item/u93inm"},
+{"s": "好货集", "p": "链动小铺", "price": 789.0, "stock": 51, "d": "Claude 5X【质保订阅】（IOS 渠道正价代充）", "t": "代充", "w": "质保全程", "sales": 6, "u": "https://wzyp.cn/item/u9wf9a"},
+{"s": "老冯Ai小店", "p": "链动小铺", "price": 789.0, "stock": 51, "d": "Claude 5X【质保订阅】（IOS 渠道正价代充）", "t": "代充", "w": "质保全程", "sales": 3377, "u": "https://wzyp.cn/item/abswtb"},
+{"s": "Ai 源头厂家", "p": "链动小铺", "price": 790.0, "stock": 20, "d": "Claude Max 5X 充值月卡 (美区卡付)", "t": "代充", "w": null, "sales": 20959, "u": "https://wzyp.cn/item/ocn10z2hix"},
+],
+"grok-ultra": [
+{"s": "怪兽源头小铺【对接:guai】", "p": "链动小铺", "price": 428.0, "stock": 5, "d": "Super gr0k ultra月卡成品（质保首登", "t": "成品号", "w": "质保首登", "sales": 20647, "u": "https://wzyp.cn/item/pt8ag6"},
+{"s": "加菲猫的千层饼ai源头", "p": "链动小铺", "price": 428.0, "stock": 5, "d": "Super gr0k ultra月卡成品（质保首登", "t": "成品号", "w": "质保首登", "sales": 7717, "u": "https://wzyp.cn/item/3l1auo"},
+{"s": "格洛克Ai（招代理 对接马G-ROK888）", "p": "16688", "price": 430.0, "stock": null, "d": "gro.k ultra 50X // 质保首登", "t": "成品号", "w": "质保首登", "sales": 1025, "u": "https://www.16688.com.cn/goods/G94143820"},
+{"s": "花生商店", "p": "链动小铺", "price": 435.0, "stock": 5, "d": "Super gr0k ultra月卡成品（质保首登", "t": "成品号", "w": "质保首登", "sales": 1329, "u": "https://wzyp.cn/item/3w7k50"},
+{"s": "Alexander", "p": "链动小铺", "price": 440.0, "stock": 5, "d": "Super gr0k ultra月卡成品（质保首登", "t": "成品号", "w": "质保首登", "sales": 5896, "u": "https://wzyp.cn/item/6rs68c"},
+{"s": "G 稳定 plus", "p": "链动小铺", "price": 449.0, "stock": 5, "d": "Super gr0k ultra月卡成品（质保首登", "t": "成品号", "w": "质保首登", "sales": 230, "u": "https://wzyp.cn/item/twtyv0"},
+{"s": "码愿AI", "p": "链动小铺", "price": 454.0, "stock": 5, "d": "Super gr0k ultra月卡成品（质保首登", "t": "成品号", "w": "质保首登", "sales": 14131, "u": "https://wzyp.cn/item/1wb9ad"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 455.0, "stock": 5, "d": "Super gr0k ultra月卡成品（质保首登）", "t": "成品号", "w": "质保首登", "sales": null, "u": "https://aicdks.com/product/107172"},
+{"s": "Ai小店（小白勿拍、小白勿拍、小白勿拍）", "p": "链动小铺", "price": 458.0, "stock": 5, "d": "Super gr0k ultra月卡成品（质保首登", "t": "成品号", "w": "质保首登", "sales": 9198, "u": "https://wzyp.cn/item/tnpeii"},
+{"s": "竹子猫小卖部 | 对接码：fbjb", "p": "链动小铺", "price": 458.0, "stock": 5, "d": "Super gr0k ultra月卡成品（质保首登", "t": "成品号", "w": "质保首登", "sales": 32084, "u": "https://wzyp.cn/item/swshqg"},
+{"s": "ai旗舰店", "p": "链动小铺", "price": 458.0, "stock": 5, "d": "Super gr0k ultra月卡成品（质保首登", "t": "成品号", "w": "质保首登", "sales": 261, "u": "https://wzyp.cn/item/tghi8n"},
+{"s": "胖虎之家", "p": "链动小铺", "price": 466.0, "stock": 6, "d": "Super gr0k ultra月卡成品（质保首登", "t": "成品号", "w": "质保首登", "sales": 3762, "u": "https://wzyp.cn/item/3798v7"},
+],
+"grok-plus": [
+{"s": "小久", "p": "链动小铺", "price": 50.0, "stock": 54, "d": "【官方充值】美区 Gork Plus CDK（质保30天）", "t": "卡密", "w": "质保30天", "sales": 23879, "u": "https://wzyp.cn/item/qsa9yv"},
+{"s": "AI源头(销量第一,发票可开,GP,T /codex源头,有平台保障）", "p": "16688", "price": 52.0, "stock": 13, "d": "🔥🔥🔥【美区官方充值】 G.rok Plus 8美金套餐 一个月（可开票）", "t": "代充", "w": null, "sales": 22, "u": "https://www.16688.com.cn/goods/G10755257"},
+{"s": "夏天ai", "p": "链动小铺", "price": 52.0, "stock": 30, "d": "GroK Plus+蓝V （不带bot机器人）月卡", "t": null, "w": null, "sales": 70, "u": "https://wzyp.cn/item/3xh7vn"},
+{"s": "ai夏天", "p": "云猫寄售", "price": 52.0, "stock": 30, "d": "GroK Plus+蓝V （不带bot机器人）月卡", "t": null, "w": null, "sales": 4905, "u": "https://catfk.com/item/t7o98t"},
+{"s": "Aisou智充", "p": "自建站", "price": 52.0, "stock": null, "d": "Grok·X·Cursor 三合一订阅 Plus 月卡", "t": null, "w": null, "sales": null, "u": "https://aisou.pro/item/14"},
+{"s": "Tl 菲区源头 诚招代理", "p": "16688", "price": 52.53, "stock": 161, "d": "【卡冲官方充值】美区 Gork Plus CDK", "t": "卡密", "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G98765957"},
+{"s": "梦泽AI", "p": "链动小铺", "price": 54.0, "stock": 54, "d": "【官方充值】美区 Gork Plus CDK（质保30天）", "t": "卡密", "w": "质保30天", "sales": 122667, "u": "https://wzyp.cn/item/8q4ftd"},
+{"s": "小火车AI对接：XIAOHUOCHE", "p": "16688", "price": 54.0, "stock": 161, "d": "【卡冲官方充值】美区 Gork Plus CDK", "t": "卡密", "w": null, "sales": 3900, "u": "https://www.16688.com.cn/goods/G18290523"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 54.62, "stock": 54, "d": "【官方充值】美区 Gork Plus CDK（质保30天）", "t": "卡密", "w": "质保30天", "sales": null, "u": "https://aicdks.com/product/110041"},
+{"s": "各类低价对接汇总", "p": "链动小铺", "price": 55.0, "stock": 54, "d": "【官方充值】美区 Gork Plus CDK（质保30天）", "t": "卡密", "w": "质保30天", "sales": 53819, "u": "https://wzyp.cn/item/7t3rfo"},
+{"s": "虚拟产品批发", "p": "链动小铺", "price": 55.0, "stock": 54, "d": "【官方充值】美区 Gork Plus CDK（质保30天）", "t": "卡密", "w": "质保30天", "sales": 100193, "u": "https://wzyp.cn/item/4rgdrm"},
+{"s": "源AI小店", "p": "链动小铺", "price": 55.0, "stock": 54, "d": "【官方充值】美区 Gork Plus CDK（质保30天）", "t": "卡密", "w": "质保30天", "sales": 206, "u": "https://wzyp.cn/item/21u7z0"},
+],
+"kyc": [
+{"s": "小哈店铺", "p": "链动小铺", "price": 42.0, "stock": 10, "d": "claude 普号 (未过kyc)", "t": "成品号", "w": null, "sales": 674, "u": "https://wzyp.cn/item/qs6zcl"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 48.0, "stock": 10, "d": "claude 普号 (未过kyc)", "t": "成品号", "w": null, "sales": null, "u": "https://aicdks.com/product/109194"},
+{"s": "蔚莱云Ai出海跨境账号", "p": "自建站", "price": 52.8, "stock": null, "d": "海妖KARKEN 成品号邮箱授权登录 (已完成KYC,参与活动功能因平台规则不可控不作售后条件）", "t": "成品号", "w": null, "sales": null, "u": "https://web3chirou.com/item/167"},
+{"s": "AI奥特曼【源头批发商】欢迎企业和代理对接 对接马：88888 店铺保证金：8888元 放心对接 放心下单！！！", "p": "16688", "price": 59.0, "stock": null, "d": "Claude KYC认证服务 人工24h接批量过KYC---【普通区】", "t": null, "w": null, "sales": 2276, "u": "https://www.16688.com.cn/goods/G96301885"},
+{"s": "与世隔绝的AI小店", "p": "链动小铺", "price": 59.0, "stock": 468, "d": "Claude 实名认证KYC【服务时间 14:00-24:00】急单不接！！！！", "t": null, "w": null, "sales": 20740, "u": "https://wzyp.cn/item/25qkm0"},
+{"s": "AI咕咕嘎嘎【直充源头】", "p": "16688", "price": 59.0, "stock": null, "d": "Claude KYC认证服务 24h接批量过KYC……【普通区】", "t": null, "w": null, "sales": 764, "u": "https://www.16688.com.cn/goods/G30627486"},
+{"s": "人工智能小铺", "p": "链动小铺", "price": 59.0, "stock": 3, "d": "Claude 实名认证KYC【服务时间 20:00-23:00】急单不接！！！！", "t": null, "w": null, "sales": 1426, "u": "https://wzyp.cn/item/mjvd26"},
+{"s": "Muse海贼团", "p": "16688", "price": 60.5, "stock": 82, "d": "Claude 实名认证KYC（普通区）（服务时间：14:00-24:00点，急单不接）", "t": null, "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G42068884"},
+{"s": "码愿AI", "p": "链动小铺", "price": 61.48, "stock": 468, "d": "Claude 实名认证KYC【服务时间 14:00-24:00】急单不接！！！！", "t": null, "w": null, "sales": 14131, "u": "https://wzyp.cn/item/bylv99"},
+{"s": "各类低价对接汇总", "p": "链动小铺", "price": 63.8, "stock": 468, "d": "Claude 实名认证KYC【服务时间 14:00-24:00】急单不接！！！！", "t": null, "w": null, "sales": 53819, "u": "https://wzyp.cn/item/rxi4cp"},
+{"s": "Aiopc", "p": "链动小铺", "price": 63.8, "stock": 468, "d": "Claude 实名认证KYC【服务时间 14:00-24:00】急单不接！！！！", "t": null, "w": null, "sales": 16088, "u": "https://wzyp.cn/item/9eokzg"},
+{"s": "优质AI科技", "p": "链动小铺", "price": 63.8, "stock": 474, "d": "Claude 实名认证KYC 普通区 秒封和没通过均不收费", "t": null, "w": null, "sales": 123509, "u": "https://wzyp.cn/item/272wos"},
+],
+"claude-max-20x": [
+{"s": "凉热葵", "p": "链动小铺", "price": 1050.0, "stock": 12, "d": "clade max20稳定账号以及防风文档", "t": "成品号", "w": null, "sales": 19, "u": "https://wzyp.cn/item/oumryk"},
+{"s": "Ken的AI订阅店铺", "p": "链动小铺", "price": 1400.0, "stock": 9, "d": "Claude 20X 【质保订阅】（成品/代充皆可）", "t": "成品号", "w": "质保全程", "sales": 1, "u": "https://wzyp.cn/item/3jazf9"},
+{"s": "与世隔绝的AI小店", "p": "链动小铺", "price": 1509.0, "stock": 52, "d": "Claude 20X【质保订阅】（IOS 渠道正价代充）", "t": "代充", "w": "质保全程", "sales": 20740, "u": "https://wzyp.cn/item/5v7csz"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 1509.0, "stock": 52, "d": "Claude 20X【质保订阅】（IOS 渠道正价代充）", "t": "代充", "w": "质保全程", "sales": null, "u": "https://aicdks.com/product/102208"},
+{"s": "老冯Ai小店", "p": "链动小铺", "price": 1528.0, "stock": 52, "d": "Claude 20X【质保订阅】（IOS 渠道正价代充）", "t": "代充", "w": "质保全程", "sales": 3377, "u": "https://wzyp.cn/item/nxnc9c"},
+{"s": "花生酱AI批发小铺", "p": "链动小铺", "price": 1547.0, "stock": 52, "d": "Claude 20X【质保订阅】（IOS 渠道正价代充）", "t": "代充", "w": "质保全程", "sales": 64, "u": "https://wzyp.cn/item/v148xz"},
+{"s": "卡网大全", "p": "链动小铺", "price": 1549.0, "stock": 52, "d": "Claude Max 20X 正价代充 iOS 渠道｜质保订阅", "t": "代充", "w": "质保全程", "sales": 6, "u": "https://wzyp.cn/item/wk7hf5"},
+{"s": "Alexander", "p": "链动小铺", "price": 1558.0, "stock": 52, "d": "Claude 20X【质保订阅】（IOS 渠道正价代充）", "t": "代充", "w": "质保全程", "sales": 5896, "u": "https://wzyp.cn/item/x2tshc"},
+{"s": "Ai 源头厂家", "p": "链动小铺", "price": 1560.0, "stock": 20, "d": "Claude Max 20X 充值月卡 (美区卡付)", "t": "代充", "w": null, "sales": 20959, "u": "https://wzyp.cn/item/b8djvu"},
+{"s": "GetVIP", "p": "自建站", "price": 1580.0, "stock": null, "d": "Claude 人工代充 Max 20×", "t": "代充", "w": null, "sales": null, "u": "https://getvip.pro/product/claude"},
+{"s": "晨风Ai｜源头直供", "p": "链动小铺", "price": 1583.0, "stock": 52, "d": "Claude 20X【质保订阅】（IOS 渠道正价代充）", "t": "代充", "w": "质保全程", "sales": 409, "u": "https://wzyp.cn/item/tb6tyz"},
+{"s": "一梦低价货源", "p": "链动小铺", "price": 1583.0, "stock": 52, "d": "Claude 20X【质保订阅】（IOS 渠道正价代充）", "t": "代充", "w": "质保全程", "sales": 4390, "u": "https://wzyp.cn/item/fqymfc"},
+],
+"gemini-pro": [
+{"s": "怪兽源头小铺【对接:guai】", "p": "链动小铺", "price": 6.0, "stock": 306, "d": "Gemini Pro Pixel开通人机成品号（需绑定手机申诉使用）", "t": "成品号", "w": null, "sales": 20647, "u": "https://wzyp.cn/item/dpqh5x"},
+{"s": "Gemini源头供货商", "p": "链动小铺", "price": 6.0, "stock": 305, "d": "Gemini Pro Pixel开通人机成品号（需绑定手机申诉使用）", "t": "成品号", "w": null, "sales": 87318, "u": "https://wzyp.cn/item/y5emq9"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 6.0, "stock": 329, "d": "Gemini Pro Pixel开通人机成品号（需绑定手机申诉使用）", "t": "成品号", "w": null, "sales": null, "u": "https://aicdks.com/product/100191"},
+{"s": "晨风Ai｜源头直供", "p": "链动小铺", "price": 6.3, "stock": 303, "d": "Gemini Pro Pixel开通人机成品号（需绑定手机申诉使用）", "t": "成品号", "w": null, "sales": 409, "u": "https://wzyp.cn/item/z919c6"},
+{"s": "小鱼儿AI杂货铺", "p": "链动小铺", "price": 6.6, "stock": 326, "d": "Gemini Pro Pixel开通人机成品号（需绑定手机申诉使用）", "t": "成品号", "w": null, "sales": 45, "u": "https://wzyp.cn/item/3u7w8o"},
+{"s": "GG_Bong", "p": "链动小铺", "price": 6.6, "stock": 336, "d": "Gemini Pro Pixel开通人机成品号（需绑定手机申诉使用）", "t": "成品号", "w": null, "sales": 654, "u": "https://wzyp.cn/item/ui5lz8"},
+{"s": "KingMax", "p": "链动小铺", "price": 6.6, "stock": 302, "d": "Gemini Pro Pixel开通人机成品号（需绑定手机申诉使用）", "t": "成品号", "w": null, "sales": 3980, "u": "https://wzyp.cn/item/epwoex"},
+{"s": "幻境MirageAI", "p": "链动小铺", "price": 6.6, "stock": 303, "d": "Gemini Pro Pixel开通人机成品号（需绑定手机申诉使用）", "t": "成品号", "w": null, "sales": 58114, "u": "https://wzyp.cn/item/ac1l1i"},
+{"s": "牟利ai", "p": "链动小铺", "price": 6.6, "stock": 306, "d": "Gemini Pro Pixel开通人机成品号（需绑定手机申诉使用）", "t": "成品号", "w": null, "sales": 543362, "u": "https://wzyp.cn/item/63li9x"},
+{"s": "Aiopc", "p": "链动小铺", "price": 6.6, "stock": 303, "d": "Gemini Pro Pixel开通人机成品号（需绑定手机申诉使用）", "t": "成品号", "w": null, "sales": 16088, "u": "https://wzyp.cn/item/hzohrc"},
+{"s": "一苇的链动小铺", "p": "链动小铺", "price": 6.6, "stock": 328, "d": "Gemini Pro Pixel开通人机成品号（需绑定手机申诉使用）", "t": "成品号", "w": null, "sales": 1015, "u": "https://wzyp.cn/item/ajdt48"},
+{"s": "爪爪AI专卖(对接实力号商)", "p": "链动小铺", "price": 6.6, "stock": 305, "d": "Gemini Pro Pixel开通人机成品号（需绑定手机申诉使用）", "t": "成品号", "w": null, "sales": 3254, "u": "https://wzyp.cn/item/6nthwk"},
+],
+"gemini-ultra-20x": [
+{"s": "👑XAI店铺（全品类✨超市）🔥", "p": "链动小铺", "price": 149.0, "stock": 10, "d": "Gemini ultra x20 家庭组 0信用积分 质保30天", "t": "车位", "w": "质保30天", "sales": 777, "u": "https://wzyp.cn/item/qx6s1h"},
+{"s": "加菲猫的千层饼ai源头", "p": "链动小铺", "price": 158.0, "stock": 4, "d": "Gemini ultra 20X 随机flow积分，非独享家庭组席位一个", "t": "车位", "w": null, "sales": 7717, "u": "https://wzyp.cn/item/3ywvrv"},
+{"s": "码愿AI", "p": "链动小铺", "price": 167.0, "stock": 4, "d": "Gemini ultra 20X 随机flow积分，非独享家庭组席位一个", "t": "车位", "w": null, "sales": 14131, "u": "https://wzyp.cn/item/8ljqvd"},
+{"s": "Ai小店（小白勿拍、小白勿拍、小白勿拍）", "p": "链动小铺", "price": 170.0, "stock": 3, "d": "个人Gemini Ultra 20x车位，质保一个月（需要等0.5-1.5天，介意勿拍）", "t": "车位", "w": "质保30天", "sales": 9198, "u": "https://wzyp.cn/item/l34nv6"},
+{"s": "小头", "p": "链动小铺", "price": 174.0, "stock": 4, "d": "Gemini ultra 20X 随机flow积分，非独享家庭组席位一个", "t": "车位", "w": null, "sales": 131569, "u": "https://wzyp.cn/item/927x4r"},
+{"s": "AI源头批发旗舰店", "p": "链动小铺", "price": 175.0, "stock": 2, "d": "Gemini ulrta 20X家庭组席位 积分随机|可用反重力，全程质保，掉会员包换，共享25000积分", "t": "车位", "w": "质保全程", "sales": 5621, "u": "https://wzyp.cn/item/axzef2"},
+{"s": "Dimiad源头【招代理】", "p": "链动小铺", "price": 179.0, "stock": 3, "d": "Google AI Ultra 20x【质保一个月订阅】支持Antigravity反重力｜家庭组邀请版", "t": "车位", "w": "质保30天", "sales": 1381, "u": "https://wzyp.cn/item/mlrzj5"},
+{"s": "优质AI科技", "p": "链动小铺", "price": 182.0, "stock": 4, "d": "Gemini ultra 20X 随机flow积分，非独享家庭组席位一个", "t": "车位", "w": null, "sales": 123509, "u": "https://wzyp.cn/item/r018d5"},
+{"s": "光年AI", "p": "链动小铺", "price": 185.0, "stock": 4, "d": "Gemini ultra 20X 随机flow积分，非独享家庭组席位一个", "t": "车位", "w": null, "sales": 837, "u": "https://wzyp.cn/item/g6kuzu"},
+{"s": "卡网大全", "p": "链动小铺", "price": 185.0, "stock": 3, "d": "Google AI Ultra 20x 家庭组车位 月卡｜支持反重力｜质保订阅｜人工交付", "t": "车位", "w": "质保全程", "sales": 6, "u": "https://wzyp.cn/item/6w1aoq"},
+{"s": "下单的老板会发大财", "p": "链动小铺", "price": 187.0, "stock": 4, "d": "Gemini ulrta 20X家庭组席位 积分随机|可用反重力，全程质保，掉会员包换，共享25000积分", "t": "车位", "w": "质保全程", "sales": 392, "u": "https://wzyp.cn/item/zhl2uq"},
+{"s": "爱搜 AISO", "p": "链动小铺", "price": 187.0, "stock": 2, "d": "Gemini ulrta 20X家庭组席位 积分随机|可用反重力，全程质保，掉会员包换，共享25000积分", "t": "车位", "w": "质保全程", "sales": 418, "u": "https://wzyp.cn/item/raou8c"},
+],
+"gemini-ultra-5x": [
+{"s": "RISA AI", "p": "自建站", "price": 150.0, "stock": 300, "d": "Gemini ultra 家庭组", "t": "车位", "w": null, "sales": null, "u": "https://cdstools.shop/products/342545645657"},
+{"s": "Ai小店（小白勿拍、小白勿拍、小白勿拍）", "p": "链动小铺", "price": 150.0, "stock": 5, "d": "个人Gemini Ultra 5x车位，质保一个月（需要等0.5-1.5天，介意勿拍）", "t": "车位", "w": "质保30天", "sales": 9198, "u": "https://wzyp.cn/item/66pk0z"},
+{"s": "小北AI", "p": "16688", "price": 154.0, "stock": null, "d": "【质保订阅30天】 Gemini Google AI Ultra 5x 【家庭组车位】", "t": "车位", "w": "质保30天", "sales": 3767, "u": "https://www.16688.com.cn/goods/G73208298"},
+{"s": "派大星（6000人群）", "p": "16688", "price": 158.0, "stock": null, "d": "【家庭组车位】Gemini Google AI Ultra 5x 【质保订阅30天】", "t": "车位", "w": "质保30天", "sales": 7046, "u": "https://www.16688.com.cn/goods/G97060681"},
+{"s": "卡网大全", "p": "链动小铺", "price": 159.0, "stock": 503, "d": "Google AI Ultra 5x 家庭组车位 月卡｜支持反重力｜质保订阅｜人工交付", "t": "车位", "w": "质保全程", "sales": 6, "u": "https://wzyp.cn/item/ovxwu6"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 159.0, "stock": 503, "d": "Google AI Ultra 5x【质保订阅】支持Antigravity反重力 【家庭组车位】月权益", "t": "车位", "w": "质保全程", "sales": null, "u": "https://aicdks.com/product/102198"},
+{"s": "与世隔绝的AI小店", "p": "链动小铺", "price": 159.0, "stock": 503, "d": "Google AI Ultra 5x【质保订阅】支持Antigravity反重力｜【家庭组车位】月权益", "t": "车位", "w": "质保全程", "sales": 20740, "u": "https://wzyp.cn/item/rlx8we"},
+{"s": "码愿AI", "p": "链动小铺", "price": 164.0, "stock": 503, "d": "Google AI Ultra 5x【质保订阅】支持Antigravity反重力｜【家庭组车位】月权益", "t": "车位", "w": "质保全程", "sales": 14131, "u": "https://wzyp.cn/item/lofglf"},
+{"s": "爱搜 AISO", "p": "链动小铺", "price": 165.0, "stock": 5, "d": "个人Gemini Ultra 5x车位，质保一个月（需要等0.5-1.5天，介意勿拍）", "t": "车位", "w": "质保30天", "sales": 418, "u": "https://wzyp.cn/item/g0w3jp"},
+{"s": "懂你的AI小铺", "p": "链动小铺", "price": 165.0, "stock": 503, "d": "Google AI Ultra 5x【质保订阅】支持Antigravity反重力｜【家庭组车位】月权益", "t": "车位", "w": "质保全程", "sales": 10434, "u": "https://wzyp.cn/item/11nzta"},
+{"s": "梦泽AI", "p": "链动小铺", "price": 165.0, "stock": 503, "d": "Google AI Ultra 5x【质保订阅】支持Antigravity反重力｜【家庭组车位】月权益", "t": "车位", "w": "质保全程", "sales": 122667, "u": "https://wzyp.cn/item/xwwtia"},
+{"s": "源头AI - Bot | 对接：team", "p": "16688", "price": 166.0, "stock": null, "d": "【家庭组车位】Gemini Google AI Ultra 5x 【质保订阅30天】", "t": "车位", "w": "质保30天", "sales": null, "u": "https://www.16688.com.cn/goods/G51241281"},
+],
+"claude-pro": [
+{"s": "BurstPro 智選商城", "p": "自建站", "price": 140.0, "stock": 284, "d": "claude克劳德 Pro、Max 5X、Max 20X 一个月 正价直冲 CDK自助充值", "t": "卡密", "w": null, "sales": null, "u": "https://burstpro-ai.online/products/claude-TopUp"},
+{"s": "派大星（6000人群）", "p": "链动小铺", "price": 145.0, "stock": 1, "d": "Claude Pro 正规IOS充值（质保不掉订阅，不保封号，详见介绍）", "t": "代充", "w": null, "sales": 770, "u": "https://wzyp.cn/item/cy9qeb"},
+{"s": "乄杂货小店", "p": "自建站", "price": 145.0, "stock": 4, "d": "Claude Pro", "t": null, "w": null, "sales": null, "u": "https://xxxyan.cc/products/Claude-Pro"},
+{"s": "麦门商店", "p": "自建站", "price": 145.0, "stock": 1, "d": "Claude Pro Max 1个月质保订阅不掉不上号正规ios自助充值", "t": "代充", "w": "质保30天", "sales": null, "u": "https://ouvg.top/products/claude-pro-max"},
+{"s": "Esfine", "p": "自建站", "price": 145.0, "stock": 1, "d": "【秒充】Claude Pro IOS 自助充值卡密（质保30天订阅 不质保封号）", "t": "卡密", "w": "无质保", "sales": null, "u": "https://blog.esfine.chat/products/claude-pro-ios-self-service-30-days"},
+{"s": "Saki", "p": "链动小铺", "price": 145.0, "stock": 7, "d": "【美区IOS】CLAUDE Pro 官方充值（月卡） (卡密可囤)", "t": "卡密", "w": null, "sales": 10165, "u": "https://wzyp.cn/item/vkbmcu"},
+{"s": "全网最低批发ai账号", "p": "自建站", "price": 145.0, "stock": null, "d": "Claude pro【官方直充｜月卡｜请务必详细查看商品介绍】", "t": "代充", "w": null, "sales": null, "u": "http://nailong666.com/item/46"},
+{"s": "AI猪的店铺", "p": "自建站", "price": 147.0, "stock": null, "d": "Claude pro【官方直充｜月卡｜请务必详细查看商品介绍】", "t": "代充", "w": null, "sales": null, "u": "https://aizzx.me/item/46"},
+{"s": "竹子猫小卖部 | 对接码：fbjb", "p": "链动小铺", "price": 148.0, "stock": 1, "d": "Claude Pro 正规IOS充值（质保不掉订阅，不保封号，详见介绍）", "t": "代充", "w": null, "sales": 32084, "u": "https://wzyp.cn/item/wom2ra"},
+{"s": "AI 年糕猫", "p": "自建站", "price": 149.0, "stock": null, "d": "Claude pro【官方直充｜月卡｜请务必详细查看商品介绍】", "t": "代充", "w": null, "sales": null, "u": "https://niangaomao.vip/item/46"},
+{"s": "还没想好", "p": "链动小铺", "price": 150.0, "stock": 7, "d": "【美区IOS】CLAUDE Pro 官方充值（月卡） (卡密可囤)", "t": "卡密", "w": null, "sales": 10759, "u": "https://wzyp.cn/item/m7d4j9"},
+{"s": "👑XAI店铺（全品类✨超市）🔥", "p": "链动小铺", "price": 150.0, "stock": 7, "d": "Claude Pro 充值月卡 (美区卡付不是ios渠道)（基本不会不到账）", "t": "代充", "w": null, "sales": 777, "u": "https://wzyp.cn/item/k60l14"},
+],
+"claude-free": [
+{"s": "AI账号 · 直充 · 中转汇总", "p": "自建站", "price": 0.85, "stock": 24, "d": "【Claude过k普号】新号，独享账号", "t": "成品号", "w": null, "sales": null, "u": "https://catcard.uk"},
+{"s": "派大星（6000人群）", "p": "16688", "price": 1.2, "stock": null, "d": "Claude普号注册教程 | 2026最新邮箱注册新手入门图文步骤 0基础小白也能上手（附防封指南）", "t": "成品号", "w": null, "sales": 7046, "u": "https://www.16688.com.cn/goods/G84242663"},
+{"s": "ClaudeNet", "p": "链动小铺", "price": 2.2, "stock": 44, "d": "Claude 普号成品 带邮箱 ，带 sessionKey（Cookie）支持Cookie 登录网页", "t": "成品号", "w": null, "sales": 65, "u": "https://wzyp.cn/item/agqsxn"},
+{"s": "怪兽源头小铺【对接:guai】", "p": "链动小铺", "price": 2.8, "stock": 167, "d": "Claude 成品 free cc普号注册号（教育谷歌）", "t": "成品号", "w": null, "sales": 20647, "u": "https://wzyp.cn/item/e6b8dl"},
+{"s": "AIKING", "p": "链动小铺", "price": 2.8, "stock": 167, "d": "Claude 成品 free cc普号注册号（教育谷歌）", "t": "成品号", "w": null, "sales": 3126, "u": "https://wzyp.cn/item/24lgxi"},
+{"s": "方脸", "p": "16688", "price": 2.8, "stock": null, "d": "Claude普号注册教程｜邮箱注册 新手入门 图文步骤 小白也能上手", "t": "成品号", "w": null, "sales": 47, "u": "https://www.16688.com.cn/goods/G47018787"},
+{"s": "小鱼儿AI杂货铺", "p": "链动小铺", "price": 3.0, "stock": 170, "d": "Claude 成品 free cc普号注册号（教育谷歌）", "t": "成品号", "w": null, "sales": 45, "u": "https://wzyp.cn/item/7w84qw"},
+{"s": "马了个马", "p": "链动小铺", "price": 3.0, "stock": 170, "d": "Claude 成品 free cc普号注册号（教育谷歌）", "t": "成品号", "w": null, "sales": 122, "u": "https://wzyp.cn/item/zlumzz"},
+{"s": "ai跑起来(开发票咨询客服)", "p": "16688", "price": 3.0, "stock": null, "d": "Claude普号注册教程｜邮箱注册 新手入门 图文步骤 小白也能上手", "t": "成品号", "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G62570774"},
+{"s": "xiaofan", "p": "16688", "price": 3.0, "stock": 42, "d": "Claude 成品账号 Free白号【微软邮箱登录】带sk", "t": "成品号", "w": null, "sales": 207, "u": "https://www.16688.com.cn/goods/G42872532"},
+{"s": "AI五条悟", "p": "链动小铺", "price": 3.08, "stock": 176, "d": "Claude 成品 free cc普号注册号（教育谷歌）", "t": "成品号", "w": null, "sales": 346, "u": "https://wzyp.cn/item/wd9g96"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 3.1, "stock": 170, "d": "Claude 成品 free cc普号注册号（教育谷歌）", "t": "成品号", "w": null, "sales": null, "u": "https://aicdks.com/product/107126"},
+],
+"gpt-team-5x": [
+{"s": "SN", "p": "链动小铺", "price": 20.4, "stock": 1, "d": "Team 5x二车 ｜20点30踢 ｜2fa-G邮箱｜质保空间不炸", "t": "成品号", "w": null, "sales": 3522, "u": "https://wzyp.cn/item/eaz6ex"},
+{"s": "抢抢的AI小铺", "p": "链动小铺", "price": 22.0, "stock": 10, "d": "Team 5x二车 ｜20点30踢 ｜2fa-G邮箱｜质保空间不炸", "t": "成品号", "w": null, "sales": 10888, "u": "https://wzyp.cn/item/9r54ul"},
+{"s": "GGBoy", "p": "链动小铺", "price": 30.0, "stock": 5, "d": "【长效车5x team 不踢空间 】", "t": null, "w": null, "sales": 16596, "u": "https://wzyp.cn/item/isfgcc"},
+{"s": "码愿AI", "p": "链动小铺", "price": 30.0, "stock": 5, "d": "【长效车5x team 不踢空间 】", "t": null, "w": null, "sales": 14131, "u": "https://wzyp.cn/item/3wqp18"},
+{"s": "咕咕嘎嘎", "p": "链动小铺", "price": 32.0, "stock": 1, "d": "长效不t等空间死 G歌5x team，默认口水车", "t": null, "w": null, "sales": 124448, "u": "https://wzyp.cn/item/s8fsqk"},
+{"s": "牟利ai", "p": "链动小铺", "price": 32.0, "stock": 1, "d": "长效不t等空间死 G歌5x team，默认口水车", "t": null, "w": null, "sales": 543362, "u": "https://wzyp.cn/item/wz2cfx"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 32.0, "stock": 2, "d": "长效不t等空间死 G歌5x team，默认口水车", "t": null, "w": null, "sales": null, "u": "https://aicdks.com/product/109555"},
+{"s": "奥特曼严选", "p": "链动小铺", "price": 32.1, "stock": 93, "d": "Team 5x｜二、三车长效非轮🚗｜带重置卡 ｜用到空间死｜2fa-G邮箱｜质保首登1H", "t": "成品号", "w": "质保首登", "sales": 53240, "u": "https://wzyp.cn/item/f8m96m"},
+{"s": "竹子猫小卖部 | 对接码：fbjb", "p": "链动小铺", "price": 32.2, "stock": 1, "d": "长效不t等空间死 G歌5x team，默认口水车", "t": null, "w": null, "sales": 32084, "u": "https://wzyp.cn/item/w3lvt0"},
+{"s": "AI中转站", "p": "链动小铺", "price": 32.2, "stock": 3, "d": "长效不t等空间死 G歌5x team，默认口水车", "t": null, "w": null, "sales": 185, "u": "https://wzyp.cn/item/fj7i61"},
+{"s": "AI批发的杂货店", "p": "链动小铺", "price": 32.3, "stock": 1, "d": "长效不t等空间死 G歌5x team，默认口水车", "t": null, "w": null, "sales": 618, "u": "https://wzyp.cn/item/140r72"},
+{"s": "0.09pro 0.9ccmax源头号池", "p": "链动小铺", "price": 33.0, "stock": 1, "d": "长效不t等空间死 G歌5x team，默认口水车", "t": null, "w": null, "sales": 1032, "u": "https://wzyp.cn/item/c86m03"},
+],
+"cursor": [
+{"s": "infinity", "p": "链动小铺", "price": 49.9, "stock": 5, "d": "Cursor-way-月卡【70刀】| 支持Claude-opus 4.7/Sonnet 5/不支持Auto", "t": null, "w": null, "sales": 5677, "u": "https://wzyp.cn/item/5mpff3"},
+{"s": "叶叶AI", "p": "链动小铺", "price": 55.0, "stock": 8, "d": "CursorPro插件（月）全模型", "t": null, "w": null, "sales": 790, "u": "https://wzyp.cn/item/8ste9z"},
+{"s": "Cursor续杯-ZYC", "p": "链动小铺", "price": 55.0, "stock": 30, "d": "【Cursor+Augment-美刀】100刀+Claude Opus5.5+Gp6.1+Ge4+生图+免魔法+不限设备", "t": null, "w": null, "sales": 12535, "u": "https://wzyp.cn/item/bdhr5p"},
+{"s": "Cursor 专卖", "p": "链动小铺", "price": 58.0, "stock": 8, "d": "CursorPro插件（月）全模型", "t": null, "w": null, "sales": 5457, "u": "https://wzyp.cn/item/grzxcm"},
+{"s": "ai成品", "p": "链动小铺", "price": 62.0, "stock": 7, "d": "G rok Plus 稳定正规渠道月卡直充服务1（不支持G rok bot，支持Cursor、X，质保订阅）", "t": "代充", "w": "质保全程", "sales": 67151, "u": "https://wzyp.cn/item/814xxw"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 62.0, "stock": 7, "d": "G rok Plus 稳定正规渠道月卡直充服务1（不支持G rok bot，支持Cursor、X，质保订阅）", "t": "代充", "w": "质保全程", "sales": null, "u": "https://aicdks.com/product/110625"},
+{"s": "各类低价对接汇总", "p": "链动小铺", "price": 62.7, "stock": 7, "d": "G rok Plus 稳定正规渠道月卡直充服务1（不支持G rok bot，支持Cursor、X，质保订阅）", "t": "代充", "w": "质保全程", "sales": 53819, "u": "https://wzyp.cn/item/macgz4"},
+{"s": "AI 源头渠道", "p": "链动小铺", "price": 65.0, "stock": 9, "d": "Gro·X·Cursor 三合一订阅 Plus 月卡", "t": null, "w": null, "sales": 3570, "u": "https://wzyp.cn/item/ik2lfd"},
+{"s": "LToken AI 小铺", "p": "链动小铺", "price": 65.39, "stock": 22, "d": "cursor月卡-插件计费 每天对话200-400次", "t": null, "w": null, "sales": 8356, "u": "https://wzyp.cn/item/8tei2o"},
+{"s": "玄奇仙市", "p": "链动小铺", "price": 68.0, "stock": 4, "d": "G rok Plus 稳定正规渠道月卡直充服务（不支持G rok bot，支持Cursor、X，质保订阅）", "t": "代充", "w": "质保全程", "sales": 950, "u": "https://wzyp.cn/item/su2d77"},
+{"s": "奥仔小铺", "p": "链动小铺", "price": 68.0, "stock": 4, "d": "G rok Plus 稳定正规渠道月卡直充服务（不支持G rok bot，支持Cursor、X，质保订阅）", "t": "代充", "w": "质保全程", "sales": 60246, "u": "https://wzyp.cn/item/g85ji8"},
+{"s": "👑XAI店铺（全品类✨超市）🔥", "p": "链动小铺", "price": 69.0, "stock": 13, "d": "Gro克 + Cursor 高级版 14天（24小时保修）", "t": null, "w": null, "sales": 777, "u": "https://wzyp.cn/item/l71ivh"},
+],
+"grok-free": [
+{"s": "小哈店铺", "p": "链动小铺", "price": 0.02, "stock": 5273, "d": "gro普号（库存）", "t": "成品号", "w": null, "sales": 674, "u": "https://wzyp.cn/item/kt5px0"},
+{"s": "会员专享售卖", "p": "链动小铺", "price": 0.02, "stock": 5273, "d": "gro普号（库存）", "t": "成品号", "w": null, "sales": 2486, "u": "https://wzyp.cn/item/7lf0fy"},
+{"s": "AI账号乐园", "p": "链动小铺", "price": 0.03, "stock": 5273, "d": "gro普号（库存）", "t": "成品号", "w": null, "sales": 55457, "u": "https://wzyp.cn/item/swk7oi"},
+{"s": "FranklyBuilds的AI小店", "p": "链动小铺", "price": 0.03, "stock": 5277, "d": "gro普号（库存）", "t": "成品号", "w": null, "sales": 140583, "u": "https://wzyp.cn/item/l3tai0"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 0.03, "stock": 5277, "d": "gro普号（库存）", "t": "成品号", "w": null, "sales": null, "u": "https://aicdks.com/product/100451"},
+{"s": "洒脱AI源头站", "p": "链动小铺", "price": 0.03, "stock": 5273, "d": "gro普号（库存）", "t": "成品号", "w": null, "sales": 343, "u": "https://wzyp.cn/item/f2ks5o"},
+{"s": "AI批发的杂货店", "p": "链动小铺", "price": 0.03, "stock": 5273, "d": "gro普号（库存）", "t": "成品号", "w": null, "sales": 618, "u": "https://wzyp.cn/item/c8h57h"},
+{"s": "光年AI", "p": "链动小铺", "price": 0.03, "stock": 5273, "d": "gro普号（库存）", "t": "成品号", "w": null, "sales": 837, "u": "https://wzyp.cn/item/uxabt5"},
+{"s": "Alexander", "p": "链动小铺", "price": 0.03, "stock": 5273, "d": "gro普号（库存）", "t": "成品号", "w": null, "sales": 5896, "u": "https://wzyp.cn/item/lieej3"},
+{"s": "杨洋的Ai小店", "p": "链动小铺", "price": 0.03, "stock": 5277, "d": "gro普号（库存）", "t": "成品号", "w": null, "sales": 1546, "u": "https://wzyp.cn/item/cy6hjj"},
+{"s": "ai不源头（看公告）", "p": "链动小铺", "price": 0.03, "stock": 5277, "d": "gro普号（库存）", "t": "成品号", "w": null, "sales": 17553, "u": "https://wzyp.cn/item/vkvh7d"},
+{"s": "梦泽AI", "p": "链动小铺", "price": 0.03, "stock": 5273, "d": "gro普号（库存）", "t": "成品号", "w": null, "sales": 122667, "u": "https://wzyp.cn/item/j4y73x"},
+],
+"muse": [
+{"s": "llcuio", "p": "16688", "price": 0.02, "stock": 696, "d": "Muse Ai 邀请码", "t": null, "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G50070078"},
+{"s": "派大星（6000人群）", "p": "16688", "price": 0.02, "stock": 696, "d": "Muse Ai 邀请码", "t": null, "w": null, "sales": 7046, "u": "https://www.16688.com.cn/goods/G49721744"},
+{"s": "岚 源头批发 对接马: LANE", "p": "16688", "price": 0.02, "stock": null, "d": "Muse Ai 邀请码，另有10亿/310亿成品号/代邀请服务（超稳渠道0封号 质保15-30天）", "t": null, "w": null, "sales": 847, "u": "https://www.16688.com.cn/goods/G80646698"},
+{"s": "muse批发", "p": "链动小铺", "price": 0.2, "stock": 118, "d": "muse邀请助力（满十单优惠）", "t": null, "w": null, "sales": 115, "u": "https://wzyp.cn/item/rn8zde"},
+{"s": "小北AI", "p": "16688", "price": 0.28, "stock": 1132, "d": "Muse Ai 邀请助力 限时促销！ 10亿一单 10单起拍 CDK自助兑换", "t": null, "w": null, "sales": 3767, "u": "https://www.16688.com.cn/goods/G34310528"},
+{"s": "源头AI - Bot | 对接：team", "p": "16688", "price": 0.5, "stock": 1132, "d": "Muse Ai 邀请助力 限时促销！ 10亿一单 10单起拍 CDK自助兑换", "t": null, "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G95059813"},
+{"s": "Muse海贼团", "p": "16688", "price": 0.66, "stock": null, "d": "Muse Ai 邀请码", "t": null, "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G81798787"},
+{"s": "小头", "p": "链动小铺", "price": 0.77, "stock": 49, "d": "muse邀请助力", "t": null, "w": null, "sales": 131569, "u": "https://wzyp.cn/item/jy70hj"},
+{"s": "yman", "p": "链动小铺", "price": 1.0, "stock": 17, "d": "muse账号 10亿词元 质保首登 不会用的别拍", "t": "成品号", "w": "质保首登", "sales": 2513, "u": "https://wzyp.cn/item/hg10yd"},
+{"s": "Tcc谷歌邮箱批发-【招代理】", "p": "16688", "price": 1.45, "stock": 1422, "d": "Muse Ai 邀请助力 限时促销！ 10亿一单 10单起拍 CDK自助兑换", "t": null, "w": null, "sales": 622, "u": "https://www.16688.com.cn/goods/G75407308"},
+{"s": "Muse AI", "p": "链动小铺", "price": 2.5, "stock": 59, "d": "muse邀请人数带刷，需要多少拍多少单", "t": null, "w": null, "sales": 424, "u": "https://wzyp.cn/item/pmixbn"},
+{"s": "凌小创ai", "p": "16688", "price": 2.8, "stock": 105, "d": "muse 普号10亿", "t": "成品号", "w": null, "sales": 205, "u": "https://www.16688.com.cn/goods/G14908223"},
+],
+"vcc": [
+{"s": "月饼科技社 · 主流 AI 会员，一站购齐", "p": "自建站", "price": 29.9, "stock": null, "d": "visa卡-仅用于gemini绑卡！", "t": null, "w": null, "sales": null, "u": "https://fk.ybkjs.top/item/32"},
+{"s": "Sakura", "p": "云猫寄售", "price": 35.0, "stock": 1, "d": "质保首登｜PLUS 独享成品月卡｜越南 Visa 实卡开通｜一卡一绑｜稳定渠道", "t": "成品号", "w": "质保首登", "sales": 405, "u": "https://catfk.com/item/ouycye"},
+{"s": "杰克Ai", "p": "链动小铺", "price": 38.0, "stock": 31, "d": "visa 2刀卡！g皮t muse aws等大概率都可以", "t": null, "w": null, "sales": 358717, "u": "https://wzyp.cn/item/42v5j2"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 38.0, "stock": 31, "d": "visa 2刀卡！g皮t muse aws等大概率都可以", "t": null, "w": null, "sales": null, "u": "https://aicdks.com/product/111540"},
+{"s": "Cursor 专卖", "p": "链动小铺", "price": 41.0, "stock": 31, "d": "visa 2刀卡！g皮t muse aws等大概率都可以", "t": null, "w": null, "sales": 5457, "u": "https://wzyp.cn/item/2c3hwz"},
+{"s": "各类低价对接汇总", "p": "链动小铺", "price": 41.8, "stock": 31, "d": "visa 2刀卡！g皮t muse aws等大概率都可以", "t": null, "w": null, "sales": 53819, "u": "https://wzyp.cn/item/twdve3"},
+{"s": "爱搜 AISO", "p": "链动小铺", "price": 41.8, "stock": 39, "d": "visa 1刀卡！g皮t muse aws等大概率都可以", "t": null, "w": null, "sales": 418, "u": "https://wzyp.cn/item/y28u6n"},
+{"s": "爪爪AI专卖(对接实力号商)", "p": "链动小铺", "price": 41.8, "stock": 39, "d": "visa 1刀卡！g皮t muse aws等大概率都可以", "t": null, "w": null, "sales": 3254, "u": "https://wzyp.cn/item/9rha8g"},
+{"s": "小头", "p": "链动小铺", "price": 41.8, "stock": 39, "d": "visa 1刀卡！g皮t muse aws等大概率都可以", "t": null, "w": null, "sales": 131569, "u": "https://wzyp.cn/item/ofabdu"},
+{"s": "🛍 壹号铺", "p": "链动小铺", "price": 42.5, "stock": 39, "d": "visa 1刀卡！g皮t muse aws等大概率都可以", "t": null, "w": null, "sales": 638, "u": "https://wzyp.cn/item/khsl49"},
+{"s": "👑XAI店铺（全品类✨超市）🔥", "p": "链动小铺", "price": 43.0, "stock": 39, "d": "visa 1刀卡！g皮t muse aws等大概率都可以", "t": null, "w": null, "sales": 777, "u": "https://wzyp.cn/item/r89des"},
+{"s": "小高xg", "p": "链动小铺", "price": 45.5, "stock": 4, "d": "Codex Plus 一个月【未接马成品号】【越南visa实卡】【质保首登】【一卡一绑稳】【Gmail邮箱】", "t": "成品号", "w": "质保首登", "sales": 12454, "u": "https://wzyp.cn/item/u6lqac"},
+],
+"tiktok": [
+{"s": "尚飞飞源头Tg", "p": "自建站", "price": 1.38, "stock": null, "d": "Tiktok极速作品点赞（每100个）", "t": null, "w": null, "sales": null, "u": "https://sff05.top/item/1320"},
+{"s": "8877自营账号", "p": "自建站", "price": 2.48, "stock": null, "d": "印尼Tiktok", "t": null, "w": null, "sales": null, "u": "https://123456787kelie.top/item/1444"},
+{"s": "🐓PT-Plus", "p": "链动小铺", "price": 3.25, "stock": 14, "d": "tiktok 美区 白号 包不吞视频", "t": "成品号", "w": null, "sales": 10401, "u": "https://wzyp.cn/item/l2xpsl"},
+{"s": "Kim   AI小铺", "p": "链动小铺", "price": 3.5, "stock": 23, "d": "【源头】[成品号] tiktok（菲律宾区）-真机注册-满月白号", "t": "成品号", "w": null, "sales": 24, "u": "https://wzyp.cn/item/flu10k"},
+{"s": "爱搜 AISO", "p": "链动小铺", "price": 4.18, "stock": 1, "d": "Tiktok 日本", "t": null, "w": null, "sales": 418, "u": "https://wzyp.cn/item/nxrxas"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 4.23, "stock": 1, "d": "Tiktok 日本", "t": null, "w": null, "sales": null, "u": "https://aicdks.com/product/107548"},
+{"s": "AI账号乐园", "p": "链动小铺", "price": 4.56, "stock": 1, "d": "Tiktok 日本", "t": null, "w": null, "sales": 55457, "u": "https://wzyp.cn/item/xcpksx"},
+{"s": "token", "p": "链动小铺", "price": 4.56, "stock": 1, "d": "Tiktok 日本", "t": null, "w": null, "sales": 220, "u": "https://wzyp.cn/item/2ria6r"},
+{"s": "小🐏阳AI精选店", "p": "链动小铺", "price": 4.61, "stock": 14, "d": "tiktok 美区 白号 包不吞视频", "t": "成品号", "w": null, "sales": 261, "u": "https://wzyp.cn/item/gx67ke"},
+{"s": "大发AI交流交易", "p": "自建站", "price": 4.88, "stock": 12, "d": "tiktok随机地区满月白号", "t": "成品号", "w": null, "sales": null, "u": "https://card.dali2897.com/products/qxvx-card-10866"},
+{"s": "麦门商店", "p": "自建站", "price": 5.0, "stock": 1, "d": "TikTok 涨粉点赞浏览", "t": null, "w": null, "sales": null, "u": "https://ouvg.top/products/tiktok-growth"},
+{"s": "梦泽AI", "p": "链动小铺", "price": 5.1, "stock": 1, "d": "Tiktok 日本", "t": null, "w": null, "sales": 122667, "u": "https://wzyp.cn/item/tv0i8z"},
+],
+"telegram": [
+{"s": "Ai俱乐部", "p": "链动小铺", "price": 0.18, "stock": 92, "d": "TG官方中文包", "t": null, "w": null, "sales": 3102, "u": "https://wzyp.cn/item/jyu4js"},
+{"s": "AI OPC", "p": "链动小铺", "price": 0.2, "stock": 92, "d": "TG官方中文包", "t": null, "w": null, "sales": 163, "u": "https://wzyp.cn/item/141qoz"},
+{"s": "KingMax", "p": "链动小铺", "price": 0.2, "stock": 92, "d": "TG官方中文包", "t": null, "w": null, "sales": 3980, "u": "https://wzyp.cn/item/ys9p1s"},
+{"s": "派大星（6000人群）", "p": "链动小铺", "price": 0.2, "stock": 92, "d": "TG官方中文包", "t": null, "w": null, "sales": 770, "u": "https://wzyp.cn/item/ezuo00"},
+{"s": "888.xykj888.org", "p": "自建站", "price": 0.23, "stock": null, "d": "TG频道｜帖子批量阅读 100个 🔥", "t": null, "w": null, "sales": null, "u": "https://888.xykj888.org/item/522"},
+{"s": "id99.cc", "p": "自建站", "price": 0.24, "stock": null, "d": "TG频道｜帖子批量阅读 100个 🔥", "t": null, "w": null, "sales": null, "u": "https://id99.cc/item/522"},
+{"s": "abo_oversea", "p": "链动小铺", "price": 0.24, "stock": 92, "d": "TG官方中文包", "t": null, "w": null, "sales": 338, "u": "https://wzyp.cn/item/rv3dda"},
+{"s": "尚飞飞源头Tg", "p": "自建站", "price": 0.99, "stock": null, "d": "TG号＋单月电报会员【促销】", "t": null, "w": null, "sales": null, "u": "https://sff05.top/item/205"},
+{"s": "老冯Ai小店", "p": "链动小铺", "price": 1.08, "stock": 92, "d": "TG官方中文包", "t": null, "w": null, "sales": 3377, "u": "https://wzyp.cn/item/d9nxsz"},
+{"s": "Morimm", "p": "自建站", "price": 4.0, "stock": 1, "d": "Telegram +95 缅甸🇲🇲 新号", "t": "成品号", "w": null, "sales": null, "u": "https://morimm.com/products/telegram_mm"},
+{"s": "AMY CARD", "p": "自建站", "price": 4.8, "stock": null, "d": "TG美区 +1", "t": null, "w": null, "sales": null, "u": "https://beibei753.top/item/19"},
+{"s": "麦门商店", "p": "自建站", "price": 6.0, "stock": 1, "d": "Telegram各区成品号", "t": "成品号", "w": null, "sales": null, "u": "https://ouvg.top/products/telegram-account"},
+],
+"apple-id": [
+{"s": "GPT充值", "p": "自建站", "price": 0.15, "stock": null, "d": "全球苹果 ID 独享号/下载号", "t": "成品号", "w": null, "sales": null, "u": "https://upgrade.xiaoheiwan.com"},
+{"s": "南非不下雨的店铺", "p": "自建站", "price": 3.5, "stock": 190, "d": "【美区ID】【无密保/API/可下APP】", "t": null, "w": null, "sales": null, "u": "https://tgsss.com/B22C94A1/buy/553"},
+{"s": "阿信苹果ID购买批发商城", "p": "自建站", "price": 4.99, "stock": 2, "d": "香港苹果id账号，独享可改密已过检可下载APP、已开通双重认证", "t": "成品号", "w": null, "sales": null, "u": "https://axinid.com/post-3.html"},
+{"s": "飞机号购买批发网", "p": "自建站", "price": 5.99, "stock": 190, "d": "【美区ID】【无密保/API/可下APP】老", "t": null, "w": null, "sales": null, "u": "https://tghaopifa.cc/products/upstream-5-553-1791830767812"},
+{"s": "AMY CARD", "p": "自建站", "price": 8.5, "stock": null, "d": "【美区ID】", "t": null, "w": null, "sales": null, "u": "https://beibei753.top/item/5"},
+{"s": "🏆51XUEAI.ORG", "p": "自建站", "price": 9.9, "stock": 10, "d": "俄罗斯苹果ID 苹果Apple id | (可下载APP}", "t": null, "w": null, "sales": null, "u": "https://www.51xueai.org/products/121"},
+{"s": "雾谷ID商城", "p": "自建站", "price": 10.0, "stock": 122, "d": "AppleID大陆账号【独享】", "t": "成品号", "w": null, "sales": null, "u": "https://ios169.cc/products/apple-id-cn-dedicated"},
+{"s": "乄杂货小店", "p": "自建站", "price": 10.0, "stock": 2, "d": "Apple ID(香港）购买", "t": null, "w": null, "sales": null, "u": "https://xxxyan.cc/products/Apple ID(香港）购买"},
+{"s": "麦门商店", "p": "自建站", "price": 13.9, "stock": 1, "d": "独享AppleID美区港区台区土区各区", "t": null, "w": null, "sales": null, "u": "https://ouvg.top/products/apple-id-exclusive"},
+{"s": "一站式 AI 杂货铺", "p": "自建站", "price": 16.74, "stock": null, "d": "Apple ID 英国 | 苹果id下载号(稳定老号 耐用号)", "t": "成品号", "w": null, "sales": null, "u": "https://aiaimallss.cn/item/129"},
+{"s": "KuaiXiang Cloud 368", "p": "自建站", "price": 19.8, "stock": null, "d": "Taiwan Apple ID · High-trust aged account · With security questions · ", "t": null, "w": null, "sales": null, "u": "https://www.kxy368.cn/product/taiwan-apple-id"},
+{"s": "兔子发卡", "p": "自建站", "price": 19.98, "stock": null, "d": "苹果ID老号｜不带小火箭（没买Shadowrocket）｜只能下载免费App｜含密保｜看清楚再拍", "t": "成品号", "w": null, "sales": null, "u": "https://tuzifaka.net/buy/1"},
+],
+"gemini-plus": [
+{"s": "llcuio", "p": "16688", "price": 7.0, "stock": 25, "d": "Gemini Plus 6个月的激活链接", "t": "卡密", "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G72563978"},
+{"s": "Muse海贼团", "p": "16688", "price": 7.68, "stock": 25, "d": "Gemini Plus 6个月的激活链接", "t": "卡密", "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G75966293"},
+{"s": "AI批发的杂货店", "p": "16688", "price": 7.7, "stock": 25, "d": "Gemini Plus 6个月的激活链接", "t": "卡密", "w": null, "sales": 215, "u": "https://www.16688.com.cn/goods/G19152311"},
+{"s": "小北AI", "p": "16688", "price": 7.7, "stock": 25, "d": "Gemini Plus 6个月的激活链接", "t": "卡密", "w": null, "sales": 3767, "u": "https://www.16688.com.cn/goods/G31607083"},
+{"s": "Gemini源头供货商", "p": "链动小铺", "price": 8.0, "stock": 11, "d": "Gemini AI Plus 6个月会员兑换链接（无需绑卡，直接领取）", "t": "卡密", "w": null, "sales": 87318, "u": "https://wzyp.cn/item/zn4jed"},
+{"s": "有你的小铺", "p": "自建站", "price": 8.0, "stock": 1611, "d": "Gemini AI Plus 6 个月", "t": null, "w": null, "sales": null, "u": "https://youneed.fun/products/gemini-ai-plus-6-month"},
+{"s": "创文科技", "p": "链动小铺", "price": 8.16, "stock": 10, "d": "Gemini Plus 6个月的激活链接", "t": "卡密", "w": null, "sales": 8906, "u": "https://wzyp.cn/item/9yt3eb"},
+{"s": "👑XAI店铺（全品类✨超市）🔥", "p": "链动小铺", "price": 8.16, "stock": 10, "d": "Gemini Plus 6个月的激活链接", "t": "卡密", "w": null, "sales": 777, "u": "https://wzyp.cn/item/in398h"},
+{"s": "长虹AI", "p": "16688", "price": 8.4, "stock": 29, "d": "Gemini Plus 6个月的激活链接", "t": "卡密", "w": null, "sales": 75, "u": "https://www.16688.com.cn/goods/G38328939"},
+{"s": "ai跑起来(开发票咨询客服)", "p": "16688", "price": 8.5, "stock": 34, "d": "Gemini Plus 6个月的激活链接", "t": "卡密", "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G84634217"},
+{"s": "iKun AI源头小铺", "p": "链动小铺", "price": 8.5, "stock": 9, "d": "Gemini Plus 6个月会员兑换链接（无需绑卡，直接领取）", "t": "卡密", "w": null, "sales": 62706, "u": "https://wzyp.cn/item/bondqp"},
+{"s": "八戒小土豆", "p": "链动小铺", "price": 9.0, "stock": 11, "d": "Gemini AI Plus 6个月会员兑换链接（无需绑卡，直接领取）", "t": "卡密", "w": null, "sales": 5811, "u": "https://wzyp.cn/item/acfyp7"},
+],
+"supergrok-heavy": [
+{"s": "woo小铺", "p": "链动小铺", "price": 345.0, "stock": 19, "d": "SuperGro​k Heavy 月卡｜成品号｜bot免费包含最长可用30天", "t": "成品号", "w": null, "sales": null, "u": "https://wzyp.cn/item/2jj9i4"},
+{"s": "个性个性AI源头批发", "p": "云猫寄售", "price": 400.0, "stock": 24, "d": "Heavy Grok 代充一个月", "t": "代充", "w": null, "sales": 101, "u": "https://catfk.com/item/auypbd"},
+{"s": "光年AI", "p": "链动小铺", "price": 670.0, "stock": 10, "d": "Super gro heavy一个月直充，直充(质保会员到账）", "t": "代充", "w": null, "sales": 837, "u": "https://wzyp.cn/item/2ymi6s"},
+{"s": "AI补给站ByteGo", "p": "链动小铺", "price": 1200.0, "stock": 2, "d": "gro heavy 一个月成品号", "t": "成品号", "w": null, "sales": 2070, "u": "https://wzyp.cn/item/llwnjg"},
+{"s": "人工智能小铺", "p": "链动小铺", "price": 1455.0, "stock": 12, "d": "Gro Super Heavy直充卡密(质保30天订阅）", "t": "卡密", "w": "质保30天", "sales": 1426, "u": "https://wzyp.cn/item/71im3b"},
+{"s": "electagpt.com", "p": "自建站", "price": 2380.0, "stock": 1, "d": "SuperGrok Heavy", "t": null, "w": null, "sales": null, "u": "https://electagpt.com/products/grok-heavy"},
+],
+"claude-team": [
+{"s": "AI CDK 商店", "p": "自建站", "price": 1386.0, "stock": 51, "d": "克劳德Team席位一个席位800到1000刀周限额 包车 2 席位独享", "t": "车位", "w": null, "sales": null, "u": "https://aicdks.com/product/110144"},
+{"s": "👑XAI店铺（全品类✨超市）🔥", "p": "链动小铺", "price": 1450.0, "stock": 9, "d": "克劳德Team席位一个席位1000刀周限额", "t": "车位", "w": null, "sales": 777, "u": "https://wzyp.cn/item/id01lp"},
+{"s": "各类低价对接汇总", "p": "链动小铺", "price": 1452.0, "stock": 51, "d": "克劳德Team席位一个席位800到1000刀周限额 包车 2 席位独享", "t": "车位", "w": null, "sales": 53819, "u": "https://wzyp.cn/item/hfgty4"},
+{"s": "小哈店铺", "p": "链动小铺", "price": 2835.0, "stock": 72, "d": "克劳德Team席位一个席位1000刀周限额", "t": "车位", "w": null, "sales": 674, "u": "https://wzyp.cn/item/bwqlsa"},
+],
+"paypal": [
+{"s": "BurstPro 智選商城", "p": "自建站", "price": 2.0, "stock": 22512, "d": "PayPal 美國虛擬卡*本商品不提供任何售後與教學 諮詢該商品一率不回復", "t": null, "w": null, "sales": null, "u": "https://burstpro-ai.online/products/PayPalCVV"},
+{"s": "AI CDK 商店", "p": "自建站", "price": 2153.0, "stock": 29, "d": "ccmax 20X 正规paypal 实卡付 官方充值 成品号（人工交付）质保订阅30天", "t": "成品号", "w": "质保30天", "sales": null, "u": "https://aicdks.com/product/104811"},
+{"s": "小哈店铺", "p": "链动小铺", "price": 4305.0, "stock": 29, "d": "ccmax 20X 正规paypal 实卡付 官方充值 成品号（人工交付）质保订阅30天", "t": "成品号", "w": "质保30天", "sales": 674, "u": "https://wzyp.cn/item/zp24bx"},
+],
+"copilot": [
+{"s": "各类低价对接汇总", "p": "链动小铺", "price": 1.0, "stock": 19, "d": "使用GitHub Copilot Pro/Pro+及组织权益", "t": null, "w": null, "sales": 53819, "u": "https://wzyp.cn/item/n57q6a"},
+{"s": "🛍 壹号铺", "p": "链动小铺", "price": 86.0, "stock": 4, "d": "Github Copilot Pro官网会员代充", "t": "代充", "w": null, "sales": 638, "u": "https://wzyp.cn/item/bpa8up"},
+],
+"supergrok-lite": [
+{"s": "KuaiXiang Cloud 368", "p": "自建站", "price": 998.0, "stock": null, "d": "X Premium 6months | 180-day warranty (includes SuperGrok Lite for the ", "t": null, "w": null, "sales": null, "u": "https://www.kxy368.cn/product/x-premium-6m"},
+],
+"x-premium": [
+{"s": "GPT充值", "p": "自建站", "price": 0.58, "stock": null, "d": "X Premium 激活码", "t": "卡密", "w": null, "sales": null, "u": "https://upgrade.xiaoheiwan.com"},
+{"s": "zok商店", "p": "自建站", "price": 45.0, "stock": 198, "d": "XPremium蓝v代充", "t": "代充", "w": null, "sales": null, "u": "https://zoksho.cc.cd/products/xpremium-bluev"},
+{"s": "蔚莱云Ai出海跨境账号", "p": "自建站", "price": 85.0, "stock": null, "d": "推特蓝V-Premium一个月 |登录开通（拍前联系客服）", "t": null, "w": null, "sales": null, "u": "https://web3chirou.com/item/179"},
+{"s": "落雪AI", "p": "16688", "price": 120.0, "stock": null, "d": "X Premium 会员｜1个月｜官方渠道直充", "t": "代充", "w": null, "sales": null, "u": "https://www.16688.com.cn/goods/G90719165"},
+],
+};
+var OFFERS = OFFERS_BY_SLUG["gpt-plus"];
+function fmt(n){return n>=100?String(Math.round(n)):String(n);}
+function fmtP(n){return "¥"+(n<1?n.toFixed(2):(n%1?n.toFixed(2).replace(/0$/,""):fmt(n)));}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+var state={q:"",brand:"all",msort:"shops",plat:"all",pmax:"",stock:true};
+function chgHtml(v,suffix){
+if(v===0)return '<span class="chg flat">持平</span>';
+var cls=v<0?"down":"up", arrow=v<0?"↓":"↑";
+return '<span class="chg '+cls+'">'+arrow+" "+Math.abs(v)+"%"+(suffix||"")+"</span>";
+}
+function renderMarket(){
+var list=MARKET.filter(function(m){
+if(state.brand!=="all"&&m.b!==state.brand)return false;
+if(state.q&&m.n.toLowerCase().indexOf(state.q.toLowerCase())===-1)return false;
+return true;
+});
+list.sort(function(a,b){
+if(state.msort==="low-asc")return a.low-b.low;
+if(state.msort==="low-desc")return b.low-a.low;
+if(state.msort==="drop")return a.day-b.day;
+if(state.msort==="rise")return b.day-a.day;
+return b.shops-a.shops;
+});
+document.getElementById("mcount").textContent="共 "+list.length+" 个商品";
+document.getElementById("mempty").hidden=list.length>0;
+document.getElementById("market").innerHTML=list.map(function(m){
+var href="https://aiprice.club/market/category/"+m.slug;
+var acts;
+if(m.slug==="gpt-plus"){
+acts='<div style="margin-top:10px"><a class="buybtn" href="#offer-sec">看本页 20 家报价 · 去购买 ↓</a></div>'
++'<div style="margin-top:7px"><a class="got" href="'+href+'" target="_blank" rel="noopener">源站看全部报价 →</a></div>';
+}else{
+var cnt=(OFFERS_BY_SLUG[m.slug]||[]).length;
+acts='<div style="margin-top:10px"><button type="button" class="expbtn" data-exp="'+m.slug+'" aria-expanded="false">展开 '+cnt+' 家报价 · 去购买 ▾</button></div>'
++'<div class="exp" id="exp-'+m.slug+'"></div>';
+}
+return '<div class="card"><div class="name"><span>'+esc(m.n)+'</span><span class="brand">· '+m.b+'</span></div>'
++'<div class="price">'+fmtP(m.low)+' <small>有货最低</small></div>'
++'<div class="meta"><span>中位价 '+fmtP(m.med)+' · '+m.shops+' 家有货</span></div>'
++'<div class="meta"><span>今日 '+chgHtml(m.day)+' · 7日 '+chgHtml(m.wk)+'</span></div>'
++acts+'</div>';
+}).join("");
+}
+function offerTags(o){
+return '<span class="tag">'+esc(o.p)+'</span>'
++(o.t?'<span class="tag">'+esc(o.t)+'</span>':"")
++(o.w?'<span class="tag">'+esc(o.w)+'</span>':"")
++'<span class="tag stock">有货'+(o.stock!=null?' · 库存 '+o.stock:"")+'</span>'
++(o.sales!=null?'<span class="tag">店铺销量 '+o.sales.toLocaleString("en-US")+'</span>':"");
+}
+function offerRow(o,i){
+var host=o.u.replace(/^https?:\/\//,"").split("/")[0];
+return '<div class="offer"><div class="rank">'+(i+1)+'</div><div class="main">'
++'<div class="shop">'+esc(o.s)+'</div><div class="desc">'+esc(o.d)+'</div><div class="tags">'+offerTags(o)+'</div></div>'
++'<div class="buy"><div class="p">'+fmtP(o.price)+'</div>'
++'<a class="go" href="'+o.u+'" target="_blank" rel="noopener">去店铺购买 ↗</a>'
++'<div class="dest">直达 '+esc(host)+' 商品页</div></div></div>';
+}
+function xrowHtml(o,i){
+var host=o.u.replace(/^https?:\/\//,"").split("/")[0];
+return '<div class="xrow"><div class="xm"><div class="xs">'+(i+1)+'. '+esc(o.s)+'</div>'
++'<div class="xd">'+esc(o.d)+'</div><div class="tags">'+offerTags(o)+'</div></div>'
++'<div class="xbuy"><div class="xp">'+fmtP(o.price)+'</div>'
++'<a class="go" href="'+o.u+'" target="_blank" rel="noopener">去购买 ↗</a>'
++'<div class="xdest">'+esc(host)+'</div></div></div>';
+}
+function renderOffers(){
+var list=OFFERS.filter(function(o){
+if(state.plat!=="all"&&o.p!==state.plat)return false;
+if(state.stock&&!(o.stock>0))return false;
+if(state.pmax!==""&&o.price>parseFloat(state.pmax))return false;
+if(state.q){
+var q=state.q.toLowerCase();
+var inOffer=(o.s+" "+o.d+" GPT Plus").toLowerCase().indexOf(q)>-1;
+if(!inOffer)return false;
+}
+return true;
+});
+list.sort(function(a,b){return a.price-b.price;});
+document.getElementById("ocount").textContent="共 "+list.length+" 条报价 · 按价格从低到高";
+document.getElementById("oempty").hidden=list.length>0;
+document.getElementById("offers").innerHTML=list.map(function(o,i){return offerRow(o,i);}).join("");
+}
+function render(){renderMarket();renderOffers();}
+var qEl=document.getElementById("q");
+function applyQ(){state.q=qEl.value.trim();render();}
+qEl.addEventListener("input",applyQ);
+document.getElementById("qbtn").addEventListener("click",function(){applyQ();document.getElementById("market-sec").scrollIntoView({behavior:"smooth"});});
+qEl.addEventListener("keydown",function(e){if(e.key==="Enter"){applyQ();document.getElementById("market-sec").scrollIntoView({behavior:"smooth"});}});
+Array.prototype.forEach.call(document.querySelectorAll(".hot button"),function(b){
+b.addEventListener("click",function(){qEl.value=b.getAttribute("data-q");applyQ();document.getElementById("market-sec").scrollIntoView({behavior:"smooth"});});
+});
+function seg(id,attr,cb){
+var box=document.getElementById(id);
+box.addEventListener("click",function(e){
+var b=e.target.closest("button");if(!b)return;
+Array.prototype.forEach.call(box.querySelectorAll("button"),function(x){x.classList.remove("on");});
+b.classList.add("on");cb(b.getAttribute(attr));
+});
+}
+seg("brand-seg","data-brand",function(v){state.brand=v;renderMarket();});
+seg("plat-seg","data-plat",function(v){state.plat=v;renderOffers();});
+document.getElementById("msort").addEventListener("change",function(e){state.msort=e.target.value;renderMarket();});
+document.getElementById("pmax").addEventListener("input",function(e){state.pmax=e.target.value;renderOffers();});
+document.getElementById("onlystock").addEventListener("change",function(e){state.stock=e.target.checked;renderOffers();});
+seg("sim-seg","data-sim",function(v){
+Array.prototype.forEach.call(document.querySelectorAll("#sim-sec .sim-card"),function(c){
+c.style.display=(v==="all"||c.getAttribute("data-type")===v)?"":"none";
+});
+Array.prototype.forEach.call(document.querySelectorAll("#sim-sec h3"),function(h){h.style.display="";});
+});
+seg("tk-seg","data-tk",function(v){
+Array.prototype.forEach.call(document.querySelectorAll("#tk-sec .tk-card"),function(c){
+c.style.display=(v==="all"||c.getAttribute("data-type")===v)?"":"none";
+});
+Array.prototype.forEach.call(document.querySelectorAll("#tk-sec h3[data-tk-h]"),function(h){
+h.style.display=(v==="all"||h.getAttribute("data-tk-h")===v)?"":"none";
+});
+var ga=document.getElementById("tk-acct");if(ga)ga.style.display=(v==="all"||v==="acct")?"":"none";
+var gs=document.getElementById("tk-shop");if(gs)gs.style.display=(v==="all"||v==="shop")?"":"none";
+});
+document.getElementById("market").addEventListener("click",function(e){
+var b=e.target.closest("[data-exp]");if(!b)return;
+var slug=b.getAttribute("data-exp");
+var box=document.getElementById("exp-"+slug);if(!box)return;
+var open=box.classList.toggle("open");
+b.setAttribute("aria-expanded",open?"true":"false");
+var cnt=(OFFERS_BY_SLUG[slug]||[]).length;
+b.textContent=open?"收起报价 ▴":("展开 "+cnt+" 家报价 · 去购买 ▾");
+if(open&&!box.getAttribute("data-filled")){
+box.setAttribute("data-filled","1");
+var m=null;for(var k=0;k<MARKET.length;k++){if(MARKET[k].slug===slug){m=MARKET[k];break;}}
+var rows=(OFFERS_BY_SLUG[slug]||[]).map(function(o,i){return xrowHtml(o,i);}).join("");
+box.innerHTML=rows+'<div class="xnote">本页收录最便宜的 '+cnt+' 家 · 源站该类目共 '+(m?m.shops:"—")+' 家有货 · <a href="https://aiprice.club/market/category/'+slug+'" target="_blank" rel="noopener">去源站看全部报价 →</a></div>';
+}
+});
+render();
+</script>
+</body>
+</html>
