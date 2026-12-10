@@ -1,0 +1,20 @@
+# 密钥与本地配置
+.secrets/
+*.key
+*.cookies.txt
+.env
+.env.*
+!.env.example
+
+# 临时文件与备份
+_tmp/
+*.bak
+*.bak-*
+*.tmp
+node_modules/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

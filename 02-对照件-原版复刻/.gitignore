@@ -1,0 +1,23 @@
+# 密钥与本地配置
+.secrets/
+*.key
+*.cookies.txt
+.env
+.env.*
+!.env.example
+
+# 临时文件与备份
+_tmp/
+*.bak
+*.bak-*
+*.tmp
+node_modules/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 原产品打包文件（版权原因不入库）
+chunk*.txt

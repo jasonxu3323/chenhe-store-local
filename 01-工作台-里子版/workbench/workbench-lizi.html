@@ -1,0 +1,2036 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>电商套图工作台 · 里子版 v0.6</title>
+<style>
+/* ============================================================
+   壳：取自尚画布(up8ai) /ecom 的设计 token 与骨架（学习用）
+   里子：判断标准 + 生图提示词 = 我们自己的图库实证数据
+   ============================================================ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --radius:.625rem;
+  --bg:#ffffff;--fg:oklch(14.5% 0 0);--page:#f7f6f2;
+  --border:oklch(92.2% 0 0);
+  --stone-100:#f5f5f4;--stone-200:#e7e5e4;--stone-300:#d6d3d1;--stone-400:#a8a29e;
+  --stone-500:#78716c;--stone-600:#57534e;--stone-700:#44403c;--stone-950:#0c0a09;
+  --card:rgba(255,255,255,.75);--card-solid:#fff;
+  --section-bg:rgba(245,245,244,.9);--sec-border:rgba(231,229,228,.9);
+  --hover:rgba(231,229,228,.8);
+  --shadow-sm:0 8px 28px rgba(41,37,36,.04);--shadow-md:0 12px 40px rgba(41,37,36,.04);
+  --topbar-bg:rgba(255,255,255,.9);
+  --orange-50:#fff7ed;--orange-200:#fed7aa;--orange-300:#fdba74;--orange-400:#fb923c;
+  --orange-500:#f97316;--orange-800:#9a3412;--orange-900:#7c2d12;
+  --good:#16a34a;--bad:#dc2626;--info:#2563eb;
+}
+:root[data-theme="dark"]{
+  --bg:oklch(14.5% 0 0);--fg:oklch(98.5% 0 0);--page:#171615;
+  --border:oklch(25% 0 0);
+  --stone-200:#292524;--stone-300:#44403c;--stone-400:#a8a29e;--stone-500:#a8a29e;
+  --stone-600:#d6d3d1;--stone-950:#fafaf9;
+  --card:rgba(28,25,23,.6);--card-solid:rgba(28,25,23,.8);
+  --section-bg:rgba(41,37,36,.55);--sec-border:rgba(68,64,60,.8);
+  --hover:rgba(68,64,60,.7);
+  --shadow-sm:0 8px 28px rgba(0,0,0,.3);--shadow-md:0 12px 40px rgba(0,0,0,.35);
+  --topbar-bg:rgba(20,18,17,.9);
+  --good:#4ade80;--bad:#f87171;--info:#7dabf8;
+}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:var(--bg);color:var(--fg);-webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+svg{display:block;flex-shrink:0}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- 顶栏 ---------- */
+.topbar{position:sticky;top:0;z-index:20;height:56px;flex-shrink:0;border-bottom:1px solid var(--border);background:var(--topbar-bg);backdrop-filter:blur(20px)}
+.topbar-inner{margin:0 auto;display:flex;height:100%;max-width:1500px;align-items:center;justify-content:space-between;gap:20px;padding:0 24px}
+.brand{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:500}
+.brand-mark{width:20px;height:20px;border-radius:6px;flex-shrink:0;background:linear-gradient(135deg,#f97316,#ea580c 55%,#c2410c);display:grid;place-items:center;color:#fff;font-size:11px;font-weight:700}
+.brand small{font-size:11px;font-weight:400;color:var(--stone-400);border:1px solid var(--stone-300);border-radius:4px;padding:1px 5px}
+.topbar-right{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--stone-500)}
+.icon-btn{display:inline-flex;width:32px;height:32px;align-items:center;justify-content:center;border-radius:50%;color:var(--stone-500)}
+.icon-btn:hover{background:var(--hover);color:var(--stone-950)}
+.icon-btn svg{width:16px;height:16px}
+
+/* ---------- 主区 ---------- */
+.main{min-height:0;flex:1;overflow-y:auto;background:var(--page);color:var(--stone-950)}
+.main-inner{margin:0 auto;max-width:1500px;padding:12px 24px 32px;display:flex;flex-direction:column;min-height:100%}
+
+/* ---------- 步骤条 ---------- */
+.steps-row{display:flex;flex-shrink:0;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border:1px solid var(--stone-200);border-radius:10px;background:rgba(255,255,255,.7)}
+:root[data-theme="dark"] .steps{background:rgba(28,25,23,.5)}
+.step{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:8px;font-size:11px;color:var(--stone-400);transition:.15s;white-space:nowrap}
+.step .no{display:grid;width:16px;height:16px;place-items:center;border-radius:50%;border:1px solid currentColor;font-size:9px;flex-shrink:0}
+.step.on{background:var(--stone-950);color:var(--bg)}
+:root[data-theme="dark"] .step.on{background:#f5f5f4;color:#0c0a09}
+.step.done{color:var(--stone-600)}
+.step.locked{opacity:.45;cursor:not-allowed}
+.steps-actions{display:flex;align-items:center;gap:8px}
+.tbtn{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 7px;border-radius:6px;font-size:12px;color:var(--stone-500)}
+.tbtn:hover{background:var(--hover);color:var(--stone-950)}
+
+/* ---------- 通用卡片/分区 ---------- */
+.sec{border:1px solid var(--sec-border);background:var(--section-bg);border-radius:8px;padding:10px 12px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:600;color:var(--stone-600)}
+:root[data-theme="dark"] .sec-head{color:#e7e5e4}
+.sec-head-l{display:flex;min-width:0;align-items:center;gap:8px}
+.bar{height:14px;width:2px;flex-shrink:0;border-radius:999px;background:var(--orange-500)}
+.lbl{margin-bottom:6px;font-size:12px;font-weight:500;color:var(--stone-500)}
+.hint{font-size:10px;color:var(--stone-400)}
+.chev{display:grid;width:24px;height:24px;place-items:center;border-radius:4px;color:var(--stone-500)}
+.chev:hover{background:var(--hover);color:var(--stone-950)}
+.chev svg{width:14px;height:14px;transition:transform .18s}
+.sec.closed .chev svg{transform:rotate(-90deg)}
+.sec-body{margin-top:10px}
+.sec.closed .sec-body{display:none}
+
+/* ---------- 页面路由 ---------- */
+.page{display:none}
+.page.on{display:block}
+
+/* ---------- 第1步：两栏 ---------- */
+.layout1{display:grid;gap:16px;min-height:0}
+@media(min-width:1100px){.layout1{grid-template-columns:360px minmax(0,1fr)}}
+.panel{border:1px solid var(--stone-200);border-radius:10px;background:var(--card-solid);padding:16px;box-shadow:var(--shadow-sm)}
+.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--stone-200)}
+.panel-head h2{font-size:14px;font-weight:600}
+.tag{display:inline-block;padding:0 7px;border-radius:4px;font-size:12px;line-height:20px;background:var(--stone-200);color:var(--stone-600)}
+.sections{display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sel{position:relative}
+.sel-btn{display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%;height:32px;padding:0 8px;border:1px solid var(--sec-border);border-radius:8px;background:var(--card-solid);font-size:12px;text-align:left}
+:root[data-theme="dark"] .sel-btn{background:rgba(12,10,9,.4)}
+.sel-btn:hover{border-color:var(--stone-400)}
+.sel-btn .v{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sel-btn svg{width:12px;height:12px;color:var(--stone-400)}
+.sel-menu{position:absolute;z-index:60;top:calc(100% + 4px);left:0;min-width:100%;max-height:260px;overflow-y:auto;padding:4px;border:1px solid var(--stone-200);border-radius:8px;background:var(--card-solid);box-shadow:0 12px 32px rgba(41,37,36,.14)}
+:root[data-theme="dark"] .sel-menu{background:#1c1917;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.sel-menu[hidden]{display:none}
+.opt{display:flex;flex-direction:column;gap:2px;width:100%;padding:6px 8px;border-radius:6px;font-size:12px;text-align:left;white-space:nowrap}
+.opt:hover{background:var(--hover)}
+.opt.on{background:var(--hover);font-weight:600}
+.opt small{font-size:10px;color:var(--stone-400);font-weight:400}
+textarea.ta{width:100%;min-height:80px;resize:vertical;padding:8px 10px;border:1px solid var(--sec-border);border-radius:8px;background:var(--card-solid);font-size:12px;line-height:1.7;outline:none}
+:root[data-theme="dark"] textarea.ta{background:rgba(12,10,9,.35)}
+textarea.ta::placeholder{color:var(--stone-400)}
+.switch-row{display:flex;align-items:center;justify-content:space-between;padding-top:8px;border-top:1px solid var(--stone-200)}
+.switch-row>span{font-size:12px;color:var(--stone-600)}
+:root[data-theme="dark"] .switch-row>span{color:#d6d3d1}
+.switch{position:relative;width:28px;height:16px;border-radius:999px;background:var(--stone-300);transition:background .2s}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;transition:transform .2s}
+.switch.on{background:var(--orange-500)}
+.switch.on::after{transform:translateX(12px)}
+.drop{display:flex;min-height:72px;align-items:center;gap:8px;overflow-x:auto;padding:8px 10px;border:1px dashed var(--stone-300);border-radius:10px;background:rgba(250,250,249,.6)}
+:root[data-theme="dark"] .drop{background:rgba(12,10,9,.3)}
+.thumb{position:relative;width:56px;height:56px;flex-shrink:0;border-radius:8px;overflow:hidden;border:1px solid var(--stone-300)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.thumb .no{position:absolute;top:2px;left:2px;background:rgba(0,0,0,.55);color:#fff;font-size:9px;border-radius:3px;padding:0 4px;line-height:14px}
+.thumb .no2{position:absolute;bottom:2px;left:2px;background:rgba(249,115,22,.88);color:#fff;font-size:9px;border-radius:3px;padding:0 4px;line-height:14px}
+.drop-add{display:flex;width:56px;height:56px;flex-shrink:0;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px dashed var(--stone-300);border-radius:8px;color:var(--stone-400);font-size:9px}
+.drop-add:hover{border-color:var(--orange-400);color:var(--orange-500)}
+.drop-tip{flex:1;min-width:120px;text-align:center;font-size:11px;color:var(--stone-400)}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.chip{padding:6px 8px;border:1px solid var(--stone-300);border-radius:8px;font-size:10px;color:var(--stone-400);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;transition:.15s}
+.chip:hover{border-color:var(--stone-400)}
+.chip.on{border-color:var(--orange-300);background:var(--orange-50);color:var(--orange-800)}
+:root[data-theme="dark"] .chip.on{border-color:var(--orange-900);background:rgba(67,20,7,.3);color:var(--orange-200)}
+.cta{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(108px,1fr);overflow:hidden;border:1px solid var(--stone-300);border-radius:8px}
+.cta button{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 10px;font-size:13px;transition:.15s;white-space:nowrap}
+.cta button:first-child{background:var(--stone-950);color:var(--bg)}
+:root[data-theme="dark"] .cta button:first-child{background:#f5f5f4;color:#0c0a09}
+.cta button:last-child{border-left:1px solid var(--stone-300)}
+.cta button:last-child:hover{background:var(--hover)}
+.cta button:disabled{opacity:.45;cursor:not-allowed}
+.cta button svg{width:14px;height:14px}
+.slider-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;font-size:12px;font-weight:500;color:var(--stone-500)}
+.slider-head b{font-weight:600;color:var(--stone-950)}
+.slider{position:relative;height:20px;display:flex;align-items:center;cursor:pointer;user-select:none}
+.slider-rail{position:absolute;left:0;right:0;height:4px;border-radius:999px;background:var(--stone-200)}
+.slider-track{position:absolute;left:0;height:4px;border-radius:999px;background:var(--orange-500)}
+.slider-dot{position:absolute;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--orange-500);transform:translateX(-50%);box-shadow:0 2px 4px rgba(0,0,0,.2)}
+
+/* ---------- 右侧空态 ---------- */
+.stage{border:1px solid var(--stone-200);border-radius:10px;background:var(--card);padding:24px;box-shadow:var(--shadow-md)}
+.empty{display:flex;min-height:430px;flex-direction:column;justify-content:center}
+.empty-in{margin:0 auto;width:100%;max-width:30rem;text-align:center}
+.empty h2{margin-top:20px;font-size:20px;font-weight:600}
+.empty p{margin-top:8px;font-size:13px;line-height:22px;color:var(--stone-500)}
+.demo-btn{margin:20px auto 0;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 16px;border-radius:8px;background:var(--orange-500);color:#fff;font-size:13px;font-weight:500}
+.demo-btn:hover{background:var(--orange-400)}
+
+/* ---------- 第2/3/4步：整页 ---------- */
+.page-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.page-head h1{font-size:20px;font-weight:600}
+.page-head .sub{margin-top:6px;font-size:12px;color:var(--stone-500)}
+.back{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--stone-300);border-radius:8px;font-size:12px;color:var(--stone-500)}
+.back:hover{background:var(--hover);color:var(--stone-950)}
+.back svg{width:14px;height:14px}
+
+/* 事实卡 */
+.factcard{border:1px solid var(--stone-300);border-radius:10px;background:var(--card-solid);padding:16px;box-shadow:var(--shadow-sm);margin-bottom:14px}
+.factcard-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.pill{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 9px;border-radius:999px;border:1px solid var(--stone-300);font-size:11px;color:var(--stone-500)}
+.pill.orange{border-color:var(--orange-300);background:var(--orange-50);color:var(--orange-800)}
+:root[data-theme="dark"] .pill.orange{background:rgba(67,20,7,.3);color:var(--orange-200)}
+.fact3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:12px}
+@media(max-width:900px){.fact3{grid-template-columns:1fr}}
+.fact3 h4{font-size:11px;font-weight:600;color:var(--stone-500);margin-bottom:4px}
+.fact3 p{font-size:12px;line-height:1.8;color:var(--stone-600)}
+:root[data-theme="dark"] .fact3 p{color:#d6d3d1}
+.tertiary{border-top:1px solid var(--stone-200);padding-top:10px;margin-top:4px;font-size:11px;line-height:1.8;color:var(--stone-500)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+@media(max-width:900px){.two-col{grid-template-columns:1fr}}
+.checklist li{list-style:none;font-size:11px;line-height:2;color:var(--info)}
+.risk li{list-style:none;font-size:11px;line-height:1.9;margin-bottom:4px}
+.risk b{font-weight:600;margin-right:4px}
+.risk .hi{color:var(--bad)}.risk .mid{color:var(--orange-500)}.risk .lo{color:var(--stone-400)}
+.evidence{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding:8px 12px;border:1px dashed var(--orange-300);border-radius:8px;background:var(--orange-50);font-size:11px;color:var(--orange-800)}
+:root[data-theme="dark"] .evidence{background:rgba(67,20,7,.25);color:var(--orange-200)}
+.evidence b{font-weight:600}
+.ours{display:inline-flex;align-items:center;height:16px;padding:0 5px;border-radius:4px;background:var(--orange-500);color:#fff;font-size:9px;font-weight:600;letter-spacing:.05em}
+
+/* 方向卡 */
+.dir-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(min-width:1400px){.dir-grid{grid-template-columns:repeat(2,1fr)}}
+.dir-card{position:relative;border:1px solid var(--stone-300);border-radius:10px;background:var(--card-solid);padding:16px;cursor:pointer;transition:.15s;text-align:left}
+.dir-card:hover{border-color:var(--stone-400)}
+.dir-card.sel{border-color:var(--orange-400);box-shadow:0 0 0 1px var(--orange-400)}
+.dir-card h3{font-size:15px;font-weight:600;margin-bottom:6px}
+.dir-card .desc{font-size:11px;line-height:1.8;color:var(--stone-500);margin-bottom:10px}
+.dir-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px}
+.dtag{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:4px;font-size:10px;background:var(--stone-200);color:var(--stone-600)}
+.dtag.good{background:rgba(22,163,74,.12);color:var(--good)}
+.dtag.bad{background:rgba(220,38,38,.10);color:var(--bad)}
+.dir-card .why{font-size:10px;line-height:1.7;color:var(--stone-400)}
+.dir-card .arrow{position:absolute;top:14px;right:14px;color:var(--stone-300)}
+.dir-card.sel .arrow{color:var(--orange-500)}
+
+/* 第3步：逐张方案 */
+.shot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.shot-card{border:1px solid var(--stone-300);border-radius:10px;background:var(--card-solid);padding:14px;box-shadow:var(--shadow-sm)}
+.shot-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.shot-head h3{font-size:13px;font-weight:600}
+.shot-head .idx{display:inline-grid;width:18px;height:18px;place-items:center;border-radius:5px;background:var(--stone-200);font-size:10px;color:var(--stone-500);margin-right:6px}
+.frame-wrap{display:flex;gap:12px}
+.frame{position:relative;flex-shrink:0;width:150px;border:1px solid var(--stone-300);border-radius:8px;background:linear-gradient(160deg,rgba(249,115,22,.06),rgba(249,115,22,.02));overflow:hidden}
+.frame .guides{position:absolute;inset:0}
+.frame .prod{position:absolute;inset:0;display:grid;place-items:center;color:var(--stone-400);font-size:10px;text-align:center;line-height:1.6}
+.frame .prod svg{width:34px;height:34px;margin:0 auto 4px;opacity:.6}
+.frame .ratio-tag{position:absolute;left:6px;bottom:6px;font-size:9px;color:var(--stone-400);background:rgba(0,0,0,.25);border-radius:3px;padding:0 4px}
+:root[data-theme="light-note"] .frame .ratio-tag{color:var(--stone-500)}
+.slots{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.slot{display:flex;align-items:center;gap:6px}
+.slot label{width:44px;flex-shrink:0;font-size:10px;color:var(--stone-400)}
+.slot select{flex:1;min-width:0;height:24px;padding:0 4px;border:1px solid var(--sec-border);border-radius:6px;background:var(--card-solid);font-size:11px;outline:none}
+:root[data-theme="dark"] .slot select{background:rgba(12,10,9,.4)}
+.slot .mult{flex-shrink:0;min-width:44px;text-align:right;font-size:10px;font-weight:600}
+.mult.good{color:var(--good)}.mult.bad{color:var(--bad)}.mult.mid{color:var(--stone-400)}
+.prompt-box{margin-top:10px;padding:8px 10px;border:1px dashed var(--stone-300);border-radius:8px;font-size:11px;line-height:1.8;color:var(--stone-600);background:rgba(127,127,127,.05)}
+:root[data-theme="dark"] .prompt-box{color:#d6d3d1}
+.copy-mini{display:inline-flex;align-items:center;gap:4px;height:22px;margin-top:6px;padding:0 8px;border:1px solid var(--stone-300);border-radius:6px;font-size:10px;color:var(--stone-500)}
+.copy-mini:hover{border-color:var(--orange-400);color:var(--orange-500)}
+
+/* 第4步：图内文字编辑 */
+.ed-layout{display:grid;grid-template-columns:250px minmax(0,1fr) 300px;gap:14px}
+@media(max-width:1100px){.ed-layout{grid-template-columns:1fr}}
+.ed-list{display:flex;flex-direction:column;gap:6px}
+.ed-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--stone-300);border-radius:8px;font-size:12px;text-align:left;background:var(--card-solid)}
+.ed-item:hover{border-color:var(--stone-400)}
+.ed-item.sel{border-color:var(--orange-400);box-shadow:0 0 0 1px var(--orange-400)}
+.ed-item .dot{width:8px;height:8px;border-radius:50%;background:var(--stone-300);flex-shrink:0}
+.ed-item.sel .dot{background:var(--orange-500)}
+.ed-canvas-wrap{border:1px solid var(--stone-300);border-radius:10px;background:var(--card-solid);padding:16px;display:flex;align-items:center;justify-content:center}
+.ed-canvas{position:relative;border:1px solid var(--stone-300);border-radius:8px;overflow:hidden;background:linear-gradient(160deg,#efe9e2,#e2d8cc);max-width:100%}
+.ed-canvas .ph{display:grid;place-items:center;color:rgba(0,0,0,.25);font-size:11px;text-align:center}
+.ed-canvas .ph svg{width:64px;height:64px;opacity:.5;margin:0 auto 6px}
+.overlay-text{position:absolute;max-width:88%;font-weight:600;line-height:1.35;text-shadow:0 1px 3px rgba(0,0,0,.18);pointer-events:none;white-space:pre-wrap}
+.ed-controls{display:flex;flex-direction:column;gap:10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg .chip{font-size:10px}
+.swatches{display:flex;gap:6px}
+.sw{width:22px;height:22px;border-radius:6px;border:2px solid transparent;cursor:pointer}
+.sw.sel{border-color:var(--orange-500)}
+.warnbox{padding:8px 10px;border:1px solid rgba(220,38,38,.35);border-radius:8px;background:rgba(220,38,38,.07);font-size:10px;line-height:1.7;color:var(--bad)}
+.sellbox{padding:8px 10px;border:1px dashed var(--orange-300);border-radius:8px;background:var(--orange-50);font-size:10px;line-height:1.8;color:var(--orange-800)}
+:root[data-theme="dark"] .sellbox{background:rgba(67,20,7,.25);color:var(--orange-200)}
+.sellbox .chip{margin:2px 2px 0 0}
+
+/* loading & toast */
+.spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(127,127,127,.3);border-top-color:var(--orange-500);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:36px;transform:translate(-50%,12px);padding:9px 16px;border-radius:8px;background:var(--stone-950);color:var(--bg);font-size:12px;opacity:0;pointer-events:none;transition:.22s;z-index:99}
+:root[data-theme="dark"] .toast{background:#f5f5f4;color:#0c0a09}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* 模型接入点徽标（壳是它的，里子是视觉/文本模型） */
+.model-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.mbadge{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:500}
+.mbadge.vis{background:rgba(124,58,237,.12);color:#7c3aed;border:1px solid rgba(124,58,237,.25)}
+.mbadge.txt{background:rgba(14,165,233,.12);color:#0ea5e9;border:1px solid rgba(14,165,233,.25)}
+:root[data-theme="dark"] .mbadge.vis{color:#c4b5fd}:root[data-theme="dark"] .mbadge.txt{color:#7dd3fc}
+
+/* 待模型接入空态 / 示例横幅 / 规则提示词 */
+.lockbox{padding:16px 18px;border:1px dashed var(--stone-300);border-radius:10px;background:rgba(250,250,249,.5);font-size:12px;line-height:1.9;color:var(--stone-500)}
+:root[data-theme="dark"] .lockbox{background:rgba(12,10,9,.3)}
+.factcard.pending{margin-top:14px}
+.sample-banner{margin-bottom:12px;padding:9px 12px;border:1px solid rgba(234,88,12,.4);border-radius:8px;background:rgba(234,88,12,.08);font-size:11px;line-height:1.7;color:var(--orange-800)}
+:root[data-theme="dark"] .sample-banner{color:var(--orange-200)}
+.rule{margin-top:10px;padding:8px 10px;border-top:1px dashed var(--stone-200);font-size:11px;color:var(--stone-600)}
+.rule summary{cursor:pointer;font-weight:600;color:var(--orange-700);list-style:none}
+.rule summary::-webkit-details-marker{display:none}
+.rule summary::before{content:"▸ "}
+.rule[open] summary::before{content:"▾ "}
+.rule ul{margin:6px 0 0;padding-left:18px;line-height:1.8}
+.rule li{margin:2px 0}
+:root[data-theme="dark"] .rule{color:var(--stone-300)}
+
+/* ---------- 模型设置 ---------- */
+.tbtn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border:1px solid var(--stone-300);border-radius:8px;font-size:12px;color:var(--stone-600);background:var(--card-solid);white-space:nowrap}
+.tbtn:hover{background:var(--hover);color:var(--stone-950)}
+.api-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--stone-400)}
+.api-dot.on{background:var(--good);box-shadow:0 0 0 3px rgba(22,163,74,.16)}
+.mbadge.live{color:var(--good);border-color:currentColor}
+#apiMask{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;background:rgba(12,10,9,.5);backdrop-filter:blur(3px)}
+#apiMask.on{display:flex}
+.api-panel{width:min(620px,94vw);max-height:88vh;overflow:auto;background:var(--page);color:var(--stone-950);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-md)}
+.api-head{display:flex;align-items:center;gap:8px;padding:14px 18px;border-bottom:1px solid var(--border);font-size:14px;font-weight:600}
+.api-head .x{margin-left:auto;color:var(--stone-400);font-size:16px;line-height:1;padding:2px 6px;border-radius:6px}
+.api-head .x:hover{background:var(--hover);color:var(--stone-950)}
+.api-body{padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.api-sec{border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--card-solid)}
+.api-sec>h4{margin:0 0 9px;font-size:12px;color:var(--stone-600);display:flex;align-items:center;gap:6px}
+.api-row{display:grid;grid-template-columns:92px 1fr;gap:8px;align-items:center;margin-bottom:8px}
+.api-row:last-child{margin-bottom:0}
+.api-row label{font-size:11px;color:var(--stone-500)}
+.api-row input{width:100%;font-size:12px;padding:7px 9px;border:1px solid var(--stone-300);border-radius:7px;background:var(--bg);color:var(--fg)}
+.api-row input:focus{outline:2px solid var(--orange-400);outline-offset:-1px}
+.preset-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.api-note{font-size:11px;line-height:1.9;color:var(--stone-500)}
+.api-note code{background:var(--hover);padding:1px 5px;border-radius:4px;font-size:10.5px;word-break:break-all}
+.api-foot{display:flex;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--border)}
+.api-foot button{height:32px;padding:0 16px;border-radius:8px;font-size:12px;border:1px solid var(--stone-300);color:var(--stone-600)}
+.api-foot button.primary{background:var(--orange-500);border-color:var(--orange-500);color:#fff}
+.api-foot button:hover{filter:brightness(.96)}
+
+/* ---------- 开发期透视抽屉 ---------- */
+#devBtn.on{border:1px solid var(--orange-400);background:var(--orange-50);color:var(--orange-800)}
+:root[data-theme="dark"] #devBtn.on{background:rgba(67,20,7,.35);color:var(--orange-200)}
+#devMask{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:rgba(12,10,9,.55);backdrop-filter:blur(3px)}
+#devMask.on{display:flex}
+.dev-panel{width:min(960px,96vw);max-height:90vh;display:flex;flex-direction:column;background:var(--card-solid);color:var(--stone-950);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-md);overflow:hidden}
+.dev-tabs{display:flex;gap:6px;padding:10px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.dev-tab{height:26px;padding:0 10px;border:1px solid var(--stone-300);border-radius:999px;font-size:11px;color:var(--stone-500)}
+.dev-tab:hover{background:var(--hover)}
+.dev-tab.on{border-color:var(--orange-400);background:var(--orange-50);color:var(--orange-800)}
+:root[data-theme="dark"] .dev-tab.on{background:rgba(67,20,7,.35);color:var(--orange-200)}
+.dev-body{padding:14px 18px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.dev-card{border:1px solid var(--sec-border);border-radius:10px;background:var(--section-bg);padding:12px}
+.dev-card h4{font-size:12px;margin-bottom:8px;color:var(--stone-600)}
+:root[data-theme="dark"] .dev-card h4{color:#e7e5e4}
+.dev-pre{margin:0;padding:10px;border-radius:8px;background:rgba(127,127,127,.1);font-size:11px;line-height:1.75;white-space:pre-wrap;word-break:break-word;max-height:340px;overflow:auto;font-family:ui-monospace,Consolas,monospace}
+.dev-kv{font-size:11px;line-height:1.9;color:var(--stone-500)}
+.dev-kv b{color:var(--stone-600)}
+:root[data-theme="dark"] .dev-kv b{color:#e7e5e4}
+.dev-imgs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.dev-img{position:relative;width:52px;height:52px;border-radius:8px;overflow:hidden;border:1px solid var(--stone-300);flex-shrink:0}
+.dev-img img{width:100%;height:100%;object-fit:cover}
+.dev-img span{position:absolute;left:2px;bottom:2px;font-size:9px;background:rgba(0,0,0,.62);color:#fff;border-radius:3px;padding:0 4px;line-height:14px}
+.dev-warn{font-size:11px;line-height:1.8;color:var(--orange-800);background:var(--orange-50);border:1px solid var(--orange-200);border-radius:8px;padding:8px 10px}
+:root[data-theme="dark"] .dev-warn{background:rgba(67,20,7,.3);border-color:rgba(154,52,18,.5);color:var(--orange-200)}
+
+/* 风格指纹卡（03 页可见） */
+.styleprint{border:1px solid var(--orange-200);background:var(--orange-50);border-radius:10px;padding:10px 12px;font-size:11px;line-height:1.85;color:var(--orange-900);margin-bottom:12px}
+:root[data-theme="dark"] .styleprint{background:rgba(67,20,7,.28);border-color:rgba(154,52,18,.5);color:var(--orange-200)}
+.styleprint b{color:inherit}
+/* ── v0.4：up8ai 式事实卡 / 待确认补充口子 / 实证降级 ── */
+.pill.tier-gold{border-color:#d4a017;background:rgba(212,160,23,.14);color:#a16207}
+.pill.tier-mid{border-color:var(--orange-300);background:var(--orange-50);color:var(--orange-800)}
+.pill.tier-mass{border-color:var(--stone-300);background:var(--stone-200);color:var(--stone-600)}
+.pill.tier-un{border-color:var(--stone-300);background:transparent;color:var(--stone-500)}
+:root[data-theme="dark"] .pill.tier-gold{background:rgba(212,160,23,.18);color:#eab308}
+:root[data-theme="dark"] .pill.tier-mid{background:rgba(67,20,7,.3);color:var(--orange-200)}
+:root[data-theme="dark"] .pill.tier-mass{background:rgba(41,37,36,.6);color:var(--stone-400)}
+.kv{font-size:11px;line-height:2;color:var(--stone-500)}
+.kv b{color:var(--stone-600)}
+.risk b.hi{color:#dc2626}.risk b.mid{color:#b45309}.risk b.lo{color:#0284c7}
+.supp-box{margin-top:12px;padding:10px 12px;border:1px dashed var(--orange-300);border-radius:8px;background:var(--orange-50)}
+:root[data-theme="dark"] .supp-box{background:rgba(67,20,7,.18)}
+.refonly{margin-top:12px;font-size:11px;color:var(--stone-500)}
+.refonly summary{cursor:pointer;color:var(--stone-400);font-size:11px}
+.refonly p{margin-top:6px;line-height:1.9}
+.rec{position:absolute;top:14px;right:14px;font-size:9px;padding:0 5px;height:16px;line-height:16px;border-radius:4px;background:var(--orange-500);color:#fff}
+.recbar{margin-top:12px;padding:8px 12px;border-left:2px solid var(--orange-500);background:var(--orange-50);font-size:11px;line-height:1.9;color:var(--orange-800);border-radius:0 8px 8px 0}
+:root[data-theme="dark"] .recbar{background:rgba(67,20,7,.25);color:var(--orange-200)}
+/* ── v0.5：03 逐张方案（up8ai 式卡片 + 弹窗填空） ── */
+.plan-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.pen{margin-left:auto;font-size:11px;padding:2px 6px;border-radius:6px;border:1px solid transparent}
+.pen:hover{background:var(--hover);border-color:var(--stone-300)}
+.plan-preview{font-size:11px;line-height:1.9;color:var(--stone-500);min-height:40px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.plan-tags{display:flex;gap:6px;margin:8px 0 6px;flex-wrap:wrap}
+.vtag,.ttag{font-size:10px;padding:2px 7px;border-radius:999px;border:1px solid var(--stone-300);color:var(--stone-500)}
+.vtag{border-color:var(--orange-300);background:var(--orange-50);color:var(--orange-800)}
+:root[data-theme="dark"] .vtag{background:rgba(67,20,7,.25);color:var(--orange-200)}
+.ttag{color:var(--stone-400);border-style:dashed}
+.plan-sell{font-size:10.5px;color:var(--stone-400);line-height:1.8}
+.plan-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--stone-200);font-size:10px;color:var(--stone-400)}
+.plan-foot select.asp{height:22px;padding:0 4px;border:1px solid var(--sec-border);border-radius:6px;background:var(--card-solid);font-size:10px;color:var(--stone-500)}
+#planMask{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:rgba(12,10,9,.5);backdrop-filter:blur(3px)}
+#planMask.on{display:flex}
+.plan-panel{width:min(880px,95vw);max-height:90vh;display:flex;flex-direction:column;background:var(--page);color:var(--stone-950);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow-md)}
+.plan-note{padding:10px 18px;border-bottom:1px solid var(--border);font-size:11px;line-height:1.9;color:var(--stone-500);background:var(--orange-50)}
+:root[data-theme="dark"] .plan-note{background:rgba(67,20,7,.18)}
+.plan-list{padding:14px 18px;overflow:auto;display:flex;flex-direction:column;gap:14px}
+.plan-item{border:1px solid var(--border);border-radius:10px;padding:12px;background:var(--card-solid)}
+.plan-item-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:12px}
+.plan-item-row{display:flex;align-items:center;gap:8px;margin-bottom:9px;font-size:11px;color:var(--stone-500);flex-wrap:wrap}
+.plan-item-row select{height:26px;padding:0 6px;border:1px solid var(--sec-border);border-radius:6px;background:var(--card-solid);font-size:11px}
+.plan-field{margin-bottom:8px}
+.plan-field>label{display:block;font-size:10px;color:var(--stone-400);margin-bottom:3px}
+.plan-field>label .cnt{float:right;color:var(--stone-300)}
+.plan-field textarea{width:100%;box-sizing:border-box;font-size:11px;line-height:1.8;padding:6px 8px;border:1px solid var(--sec-border);border-radius:7px;background:var(--card-solid);color:var(--fg);resize:vertical;font-family:inherit}
+.constraints{font-size:10.5px;line-height:1.9;color:var(--stone-500);padding:7px 9px;border-radius:7px;background:rgba(127,127,127,.06)}
+.plan-item-foot{display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <span class="brand-mark">外</span>
+    <span>电商套图工作台</span>
+    <small>壳 · 尚画布式样 ｜ 里子 · 飞书 SOP + 大模型 v0.6</small>
+  </div>
+  <div class="topbar-right">
+    <span id="evidenceBadge">里子：飞书 SOP G1–G6 · 用规则提示词增强大模型</span>
+    <button class="tbtn" id="devBtn" title="开发模式：查看这一步用的规则提示词、实际发了哪几张图、模型原始返回">🔍 开发模式</button>
+    <button class="tbtn" id="apiBtn" title="配置视觉 / 文本模型">⚙ 模型设置<span class="api-dot" id="apiDot"></span></button>
+      <button class="icon-btn" id="themeBtn" title="切换主题"></button>
+    </div>
+  </div>
+</header>
+
+<div class="main"><div class="main-inner">
+
+  <div class="steps-row">
+    <div class="steps" id="steps">
+      <div class="step on" data-step="1"><span class="no">01</span><span>商品与平台</span></div>
+      <div class="step locked" data-step="2"><span class="no">02</span><span>视觉方向</span></div>
+      <div class="step locked" data-step="3"><span class="no">03</span><span>逐张方案</span></div>
+      <div class="step locked" data-step="4"><span class="no">04</span><span>图内文字</span></div>
+    </div>
+    <div class="steps-actions">
+      <button class="tbtn" onclick="resetAll()">新建任务</button>
+    </div>
+  </div>
+
+  <!-- ═══════════ 第 1 步 ═══════════ -->
+  <div class="page on" id="page1">
+    <div class="layout1">
+      <aside class="panel">
+        <div class="panel-head">
+          <h2>任务输入</h2>
+          <span class="tag" id="tagPlatform">抖音电商</span>
+        </div>
+        <div class="sections">
+
+          <section class="sec">
+            <div class="sec-head"><div class="sec-head-l"><span class="bar"></span><span>商品素材</span></div></div>
+            <div class="sec-body">
+              <div class="lbl row-between"><span>产品图 <span class="hint">第 1 张＝主体</span></span><span class="hint" id="picCount">0/5</span></div>
+              <div class="drop" id="drop">
+                <button class="drop-add" onclick="document.getElementById('fileIn').click()">＋<span>添加图片</span></button>
+                <div class="drop-tip">点击、拖入或粘贴图片</div>
+              </div>
+              <input type="file" id="fileIn" accept="image/*" multiple hidden>
+              <div class="drop" style="margin-top:6px;border-style:solid">
+                <div class="drop-tip" style="text-align:left">
+                  <b style="font-size:11px;color:var(--stone-500)">没有图？直接体验示例</b>
+                  <span class="hint">古风流苏发簪 · 发饰族（示例数据）</span>
+                </div>
+                <button class="demo-btn" style="margin:0;height:30px;padding:0 12px;font-size:12px" onclick="loadDemo()">载入示例</button>
+              </div>
+              <div class="switch-row" style="margin-top:8px">
+                <span>使用风格参考图</span>
+                <button class="switch" id="refSw" onclick="toggleRefStyle()"></button>
+              </div>
+              <div id="refArea" hidden style="margin-top:8px">
+                <div class="lbl row-between"><span>风格参考图</span><span class="hint" id="refCnt">0/3 · 可选</span></div>
+                <div class="drop" id="refDrop">
+                  <button class="drop-add" onclick="document.getElementById('refFile').click()">＋<span>添加图片</span></button>
+                  <div class="drop-tip">独立通道：只用来提取整体调性（色调 / 光质 / 影调倾向 / 留白），<b>不与产品图混同</b>，也不会把里面的产品、构图、文字搬进画面。建议 1 张即可，最多 3 张。</div>
+                </div>
+                <input type="file" id="refFile" accept="image/*" multiple hidden>
+              </div>
+            </div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-head"><div class="sec-head-l"><span class="bar"></span><span>文案与画面控制</span></div></div>
+            <div class="sec-body">
+              <div class="lbl" style="margin-top:8px">补充信息 <span class="hint">可选 · 选品链接 / 外部资料 / 已知参数</span></div>
+              <textarea class="ta" id="brief" placeholder="可粘贴选品链接、商品标题，或已知的材质/工艺/品牌/卖点/目标档次/受众。留空也能跑——模型只按图判断，不确定的一律进「待确认」，不硬填。填了则作为「用户说明」来源，可信度更高。"></textarea>
+            </div>
+          </section>
+
+          <section class="sec">
+            <div class="sec-head"><div class="sec-head-l"><span class="bar"></span><span>投放策略</span></div></div>
+            <div class="sec-body" style="display:flex;flex-direction:column;gap:10px">
+              <div class="grid3">
+                <div><div class="lbl">电商平台</div>
+                  <div class="sel" data-sel="platform"><button class="sel-btn" type="button"><span class="v">抖音电商</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button><div class="sel-menu" hidden></div></div>
+                </div>
+                <div><div class="lbl">出图类别</div>
+                  <div class="sel" data-sel="kind"><button class="sel-btn" type="button"><span class="v">完整套图</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button><div class="sel-menu" hidden></div></div>
+                </div>
+                <div><div class="lbl">文字语言</div>
+                  <div class="sel" data-sel="lang"><button class="sel-btn" type="button"><span class="v">中文</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button><div class="sel-menu" hidden></div></div>
+                </div>
+              </div>
+              <div>
+                <div class="slider-head"><span>镜头数量（投放策略槽位）</span><b><span id="shotN">12</span> 张</b></div>
+                <div class="slider" id="slider"><div class="slider-rail"></div><div class="slider-track" id="sliderTrack"></div><div class="slider-dot" id="sliderDot"></div></div>
+              </div>
+              <div class="chips" id="chips"></div>
+            </div>
+          </section>
+
+          <div class="cta">
+            <button type="button" id="btnPlan" onclick="analyze()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/></svg>
+              <span id="btnPlanTxt">分析/生成视觉方案</span>
+            </button>
+            <button type="button" onclick="toast('演示版：请先走完 02→03 方案闸门')">直出成果</button>
+          </div>
+        </div>
+      </aside>
+
+      <section class="stage">
+        <div class="empty"><div class="empty-in">
+          <h2>开始创建商品套图</h2>
+          <p>上传产品图（或载入示例）后，工作台用<b>视觉模型读图 + 飞书 SOP 规则</b>给出：商品理解（含定位档与判断把握）、4 个套图方向、逐张填空方案与图内文字编辑。</p>
+          <button class="demo-btn" onclick="loadDemo()">⚡ 一键载入示例（古风流苏发簪）</button>
+          <p class="hint" style="margin-top:14px">壳的式样来自尚画布 /ecom（学习件）；判断标准与提示词来自「找参照」管线（2260 张实拍主图反推）。</p>
+        </div></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- ═══════════ 第 2 步：视觉方向 ═══════════ -->
+  <div class="page" id="page2"></div>
+
+  <!-- ═══════════ 第 3 步：逐张方案 ═══════════ -->
+  <div class="page" id="page3"></div>
+
+  <!-- ═══════════ 第 4 步：图内文字编辑 ═══════════ -->
+  <div class="page" id="page4"></div>
+
+</div></div>
+
+<div id="planMask"><div class="plan-panel">
+  <div class="api-head"><span id="planTitle">编辑全部 Prompt</span><span class="x" onclick="closePlan()">✕</span></div>
+  <div class="plan-note">仅编辑本张画面，<b>商品事实与整套风格要求会自动应用</b>；改完可「恢复自动 Prompt」。文字内容与排版不在这里（走 04 页叠字层）。</div>
+  <div id="planList" class="plan-list"></div>
+  <div class="api-foot"><button onclick="closePlan()">关闭</button><button class="primary" onclick="closePlan();toast('已保存全部（内存态，接后端后落盘）')">保存全部</button></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<!-- ═══ 模型设置弹窗 ═══ -->
+<div id="apiMask">
+  <div class="api-panel">
+    <div class="api-head">⚙ 模型设置 <span class="api-dot" id="apiDot2"></span>
+      <button class="x" onclick="closeApi()">✕</button>
+    </div>
+    <div class="api-body">
+      <div class="api-sec">
+        <h4>📷 视觉模型 · 读产品图出事实卡</h4>
+        <div class="preset-row">
+          <button class="tbtn" type="button" data-preset="dashscope">阿里百炼 · 千问 qwen-vl-max</button>
+          <button class="tbtn" type="button" data-preset="zhipu">智谱 · glm-4.6v</button>
+        </div>
+        <div class="api-row"><label>Base URL</label><input id="vBase" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1" autocomplete="off"></div>
+        <div class="api-row"><label>模型名</label><input id="vModel" placeholder="qwen-vl-max" autocomplete="off"></div>
+        <div class="api-row"><label>API Key</label><input id="vKey" type="password" placeholder="sk-… ；走本机转发可留空" autocomplete="off"></div>
+        <div class="api-row"><label>接口路径</label><input id="vPath" value="/chat/completions" autocomplete="off"></div>
+      </div>
+      <div class="api-sec">
+        <h4>📝 文本模型 · 出方向 + 策展卖点</h4>
+        <div class="api-note" style="margin-bottom:9px">留空则复用上面视觉模型那套（qwen-vl-max 也能做文本）。</div>
+        <div class="api-row"><label>Base URL</label><input id="tBase" placeholder="同上（留空复用）" autocomplete="off"></div>
+        <div class="api-row"><label>模型名</label><input id="tModel" placeholder="同上（留空复用）" autocomplete="off"></div>
+        <div class="api-row"><label>API Key</label><input id="tKey" type="password" placeholder="同上（留空复用）" autocomplete="off"></div>
+      </div>
+      <div class="api-note">
+        配置只存在本机浏览器（localStorage），不外传。<br>
+        ① <b>直连</b>：直接填 key。若点「测试连接」报「网络/跨域失败」，改用下面第 ②。<br>
+        ② <b>本机转发</b>（key 不进浏览器，无跨域）——在 <code>up8ai复刻</code> 目录执行：<br>
+        <code>python proxy.py --upstream https://dashscope.aliyuncs.com/compatible-mode/v1 --key-file ".secrets/dashscope.key"</code><br>
+        然后把 <b>Base URL 填 <code>http://127.0.0.1:8770</code>、Key 留空</b>即可。
+      </div>
+    </div>
+    <div class="api-foot">
+      <button id="apiTest" type="button">测试连接</button>
+      <button class="primary" id="apiSave" type="button">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ 开发期透视抽屉（默认关；关着时连节点都不渲染内容） ═══ -->
+<div id="devMask">
+  <div class="dev-panel">
+    <div class="api-head">🔍 内部逻辑 · 开发期透视<span class="hint" style="margin-left:6px">只读，不改动任何流程</span><button class="x" onclick="closeDev()">✕</button></div>
+    <div class="dev-tabs">
+      <button class="dev-tab on" data-t="rules">① 规则提示词</button>
+      <button class="dev-tab" data-t="calls">② 调用记录</button>
+      <button class="dev-tab" data-t="attach">③ 附件清单</button>
+    </div>
+    <div class="dev-body" id="devBody"></div>
+    <div class="api-foot"><button type="button" onclick="devExport()">导出本轮逻辑 md</button><button class="primary" type="button" onclick="closeDev()">关闭</button></div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════ 数据层（里子） ════════════════════ */
+/* 15 平台 × 镜头名：取自尚画布 chunk 逆向（壳的资产，学习用） */
+const PLATFORMS = {
+  jd:{label:"京东",hint:"可信、专业、参数清晰",shots:["白底主图","核心卖点","材质细节","使用场景","规格参数","信任背书","对比优势","品牌收尾","多角度图","比例场景","效果展示","系列组合"]},
+  taobao:{label:"淘宝",hint:"信息密度与转化优先",shots:["视觉主图","痛点切入","功能拆解","生活场景","细节放大","规格说明","买家疑问","行动收尾","多角度图","比例场景","效果展示","系列组合"]},
+  tmall:{label:"天猫",hint:"品牌感、品质感、统一视觉",shots:["品牌主视觉","核心价值","产品细节","生活方式","工艺质感","规格参数","品质认证","品牌宣言","多角度图","比例场景","效果展示","系列组合"]},
+  pdd:{label:"拼多多",hint:"一眼看懂，利益点突出",shots:["利益点主图","场景痛点","功能亮点","规格数量","细节实拍","使用步骤","对比说明","优惠收尾","多角度图","比例场景","效果展示","系列组合"]},
+  yhd:{label:"1号店",hint:"家庭消费，真实可信",shots:["商品主图","家庭场景","成分材质","使用方法","容量规格","品质背书","细节展示","温暖收尾","多角度图","比例场景","效果展示","系列组合"]},
+  amazon:{label:"亚马逊",hint:"英文安全区、功能事实优先",shots:["纯白主图","功能总览","场景使用","尺寸标注","细节特写","包装清单","对比表格","品牌故事","多角度图","比例场景","效果展示","系列组合"]},
+  shopee:{label:"Shopee",hint:"移动端抓眼，本地化生活场景",shots:["抓眼主图","卖点标签","真实场景","功能演示","细节质感","尺寸说明","套装清单","轻量收尾","多角度图","比例场景","效果展示","系列组合"]},
+  ebay:{label:"eBay",hint:"清晰展示，减少购买顾虑",shots:["清晰主图","整体角度","瑕疵细节","使用场景","尺寸重量","配件清单","状态对比","交付收尾","多角度图","比例场景","效果展示","系列组合"]},
+  aliexpress:{label:"速卖通",hint:"跨境移动端优先",shots:["商品识别","利益点","应用场景","功能拆解","尺寸材质","包装清单","多语言安全区","品牌收尾","多角度图","比例场景","效果展示","系列组合"]},
+  "1688":{label:"1688",hint:"批发采购，规格与供应能力",shots:["批发主图","规格参数","包装数量","工艺细节","应用行业","定制能力","供应流程","询盘收尾","多角度图","比例场景","效果展示","系列组合"]},
+  douyin:{label:"抖音电商",hint:"首屏抓眼，真实使用冲击",shots:["首屏封面","结果冲击","人物互动","使用过程","细节特写","卖点字幕","前后对比","行动收尾","多角度图","比例场景","效果展示","系列组合"]},
+  xiaohongshu:{label:"小红书电商",hint:"自然光、真实尺度、轻量文案",shots:["生活方式","自然光主图","真实尺度","使用细节","搭配灵感","体验笔记","轻量卖点","收藏收尾","多角度图","比例场景","效果展示","系列组合"]},
+  mercadolibre:{label:"美客多",hint:"拉美移动端",shots:["商品主图","利益点","本地生活场景","功能演示","尺寸规格","包装清单","信任信息","购买收尾","多角度图","比例场景","效果展示","系列组合"]},
+  shein:{label:"SHEIN",hint:"趋势视觉，版型面料搭配",shots:["趋势主视觉","模特上身","版型细节","面料特写","搭配关系","多角度穿搭","场景街拍","风格收尾","多角度图","比例场景","效果展示","系列组合"]},
+  alibaba:{label:"阿里国际站",hint:"全球 B2B",shots:["产品主图","规格参数","应用行业","包装展示","工艺细节","定制能力","供应实力","询盘收尾","多角度图","比例场景","效果展示","系列组合"]}
+};
+const KINDS=[{value:"suite",label:"完整套图",description:"主图、卖点、场景、详情一套完成"},{value:"main",label:"主图组",description:"快速生成 4 张高转化主图"},{value:"carousel",label:"轮播图",description:"按浏览顺序组织信息节奏"},{value:"detail",label:"详情页",description:"规格、细节与使用说明"},{value:"end",label:"尾图",description:"品牌与行动号召收尾"}];
+const LANGS=["无文字","中文","英文","俄语","德语","法语","西班牙语","葡萄牙语","阿拉伯语","韩语"];
+/* 文字档：只按「该镜头需要多少信息量」选，不再挂抽样倍率（见 STATS_ARCHIVE 冻结说明） */
+const TEXT_TIERS=["短标题（7–16字）","长文案（>16字）","角标（≤6字）","无文字"];
+const RANGES={suite:{min:4,max:12},main:{min:1,max:6},carousel:{min:3,max:9},detail:{min:4,max:10},end:{min:1,max:4}};
+
+/* ═══════════════════════════════════════════════════════════════
+   【已冻结 2026-09-25 · 只留档，禁止注入任何提示词】
+   来源：产出/构图解剖/爆款要素倍率表_全饰品.csv（2260 张实拍主图抽样统计）
+   判定：抽样规律是小样本归纳，与大模型的全量视觉先验不是一个量级；
+        注入只会干扰大模型推理，故已从「方向生成」提示词中摘除。
+   保留用途：仅作槽位选项来源与留档；倍率数字不再出现在生产 UI 与提示词里。
+   若要复活：禁用「频次排行」口径 —— 出现最多的构图恰好是爆款率最低的。
+   ═══════════════════════════════════════════════════════════════ */
+const STATS_ARCHIVE = {
+  "拍法":{"正俯视（平铺）":1.69,"平视（正视）":1.19,"斜俯视（桌面）":0.9,"微俯（手持）":0.85},
+  "版式":{"网格阵列":1.8,"三分法":1.44,"对角构图":1.01,"左右分栏":0.96,"上下分栏":0.74,"满版居中":0.72},
+  "景深层":{"1（极简主体）":2.11,"2（常规层次）":1.0,"3（复杂层次）":0.43},
+  "元素密度":{"高":2.18,"中":1.39,"低":0.63},
+  "画幅":{"4:3":1.52,"1:1":0.93,"3:4":0.71,"9:16":0.71},
+  "光位":{"顶光":1.45,"平光":1.22,"高位侧光":0.82},
+  "文字档":{"短标题（7–16字）":1.75,"长文案（>16字）":1.13,"角标（≤6字）":0.92,"无文字":0.72},
+  "背景":{"纯色底·低白":"269/446 款主流","浅色织物":"38 款","混合底":"31 款","木纹桌面":"⚠ 反要素","户外街景":"按品类核实"}
+};
+
+/* ⭐ 示例产品：古风流苏发簪（结构与字段均对齐 up8ai 契约） */
+const DEMO = {
+  name:"古风流苏发簪", family:"发饰族",
+  category:"时尚配饰", productType:"古风发簪",
+  qualityTier:"mid", confidence:"中",
+  tierRationale:"图片可见银白簪身、连续花饰与垂坠流苏，做工完整、造型明确，视觉上适合定位「国潮配饰」；但仅凭单张产品图无法确认材质等级、品牌资历与价格，故定为品质定位、判断把握中。",
+  material:"簪身呈银白金属光泽；流苏为珍珠与透明珠串；顶部为人造花装饰；整体银白与淡粉渐变的柔美色调（图中可见）。",
+  craftsmanship:"顶部花朵/扇形装饰与多串珠链流苏手工编排；簪身与装饰连接处较平滑；具体材质等级图中无法确认，列入待确认。",
+  designStyle:"细长簪身 + 顶部花饰 + 垂挂流苏，典型古风形制；包覆程度与佩戴比例需更多角度确认。",
+  intendedUse:["日常造型搭配","汉服写真","婚礼等传统仪式场合的配饰点缀"],
+  allowedScenes:["汉服造型","古风写真棚拍","窗边自然光环境","简洁桌面陈列","佩戴角度展示"],
+  forbiddenScenes:["暗示已确认防静电/护发等功效的场景","展示未确认包装、配件、多商品构成的场景","通过强反光改变珠串真实光泽效果的场景"],
+  uncertainItems:["簪身是合金还是纯银（影响高光描写）","流苏珠链是否淡水珍珠","是否可一簪三戴（发髻/马尾/半披）","品牌信息、包装内容与附属配件","珠串反光色是款式本身还是光线造成"],
+  facts:"图中可见一根簪体；簪身外观为银白金属光泽；顶部为花形装饰；流苏含珍珠与透明珠串；图片未显示品牌、包装、尺寸、价格、材质说明或功能标识。",
+  riskFlags:[
+    "[高] 不得在画面添加「防静电/护发/治疗」等未核实功能文字或图标。",
+    "[中] 单张图片未完整展示流苏垂落形态时，构图应避免补画或替换这些未确认细节。",
+    "[低] 当前为手持特写，缺少正面佩戴比例；若制作佩戴场景应保持簪身轮廓与流苏比例，不夸大包覆范围。"
+  ],
+  directions:[
+    {name:"多色网格 · 阵列陈列",desc:"1:1 画布四等分，四种色款并列正俯视平铺，统一低白纯色底，右下角短标题。信息密度高、结构化强。",why:"以低白纯色底 + 正俯视平铺 + 多色并列，直观展示色款与形态，适合作为电商首图主力版式。",
+      rule:["产品还原优先 > 平台合规 > 审美优化，产品居中占比 60–70%，严禁变形/换包装/改结构","网格阵列：等分画布、统一低白纯色底，边界整齐可单独裁切","风格参考图只借版式结构，不照搬其产品、构图与文案（飞书·主图批量打法）"]},
+    {name:"汉服背影 · 古典佩戴",desc:"模特黑色汉服、古典发髻，右后 45° 聚焦发簪与流苏垂落动态，浅灰纯色背景，柔光。",why:"直接命中「汉服写真」使用场景，以真实佩戴建立代入感；极简背景让产品成为唯一视觉中心。",
+      rule:["产品放入真实佩戴场景，主体占比 ≥40%，场景服务卖点不抢镜","模特匹配产品调性，动作自然不遮挡产品主体","禁止：改变产品朝向/比例，补画未确认流苏细节（飞书·KV 框架）"]},
+    {name:"手持微俯 · 流苏细节",desc:"一手指尖轻握簪身，微俯视角聚焦簪头花饰与流苏，低位补光突出金属光泽与珠串层次。",why:"近距离特写可直观展示尺寸、结构与佩戴方式；配短标题补足信息效率。",
+      rule:["少而精：每模块一条短标题+一句短说明，多留白","风格参考图只借版式/留白/卡片布局，不照搬其产品与文案","禁止：廉价促销堆字、画面过满（飞书·卖点信息图）"]},
+    {name:"窗边自然光 · 雅致生活",desc:"窗边自然光下的静物陈列，簪体斜置于亚麻浅色织物上，晨光柔照，突出淡粉渐变。",why:"自然光体现珠串反光变化，生活感强且不改变商品外观，适配小红书类平台。",
+      rule:["品牌调性优先：三级文案（主标题+核心卖点+行动指令），左图右文/上图下文","光影贴合材质：哑光漫射光 / 透明珠串用逆光增强通透","统一色调 + 1–2 辅助色，生活感强但不改变商品外观（飞书·海报KV）"]}
+  ],
+  sellPoints:["手工缠花 · 一簪三戴","汉服写真点睛","多色可选 · 四色入","珍珠流苏 · 轻盈不坠"],
+  fonts:["宋体","黑体","圆体","书法体"]
+};
+
+/* 逐张方案默认槽位（每镜头的槽位默认值 = 该镜头用途的常见做法，均可手改） */
+const SLOT_DIMS = [
+  {key:"bg",label:"背景",opts:Object.keys(STATS_ARCHIVE["背景"])},
+  {key:"paifa",label:"拍法",opts:Object.keys(STATS_ARCHIVE["拍法"])},
+  {key:"banshi",label:"版式",opts:Object.keys(STATS_ARCHIVE["版式"])},
+  {key:"jingshen",label:"景深",opts:Object.keys(STATS_ARCHIVE["景深层"])},
+  {key:"midu",label:"密度",opts:Object.keys(STATS_ARCHIVE["元素密度"])},
+  {key:"guangwei",label:"光位",opts:Object.keys(STATS_ARCHIVE["光位"])},
+  {key:"huafu",label:"画幅",opts:Object.keys(STATS_ARCHIVE["画幅"])}
+];
+const SHOT_DEFAULTS = {
+  "首屏封面":{bg:"纯色底·低白",paifa:"正俯视（平铺）",banshi:"网格阵列",jingshen:"1（极简主体）",midu:"高",guangwei:"顶光",huafu:"9:16"},
+  "结果冲击":{bg:"纯色底·低白",paifa:"平视（正视）",banshi:"满版居中",jingshen:"1（极简主体）",midu:"中",guangwei:"顶光",huafu:"9:16"},
+  "人物互动":{bg:"浅色织物",paifa:"平视（正视）",banshi:"三分法",jingshen:"2（常规层次）",midu:"中",guangwei:"平光",huafu:"9:16"},
+  "使用过程":{bg:"浅色织物",paifa:"微俯（手持）",banshi:"三分法",jingshen:"2（常规层次）",midu:"中",guangwei:"平光",huafu:"9:16"},
+  "细节特写":{bg:"纯色底·低白",paifa:"正俯视（平铺）",banshi:"对角构图",jingshen:"1（极简主体）",midu:"高",guangwei:"顶光",huafu:"4:3"},
+  "卖点字幕":{bg:"纯色底·低白",paifa:"平视（正视）",banshi:"上下分栏",jingshen:"1（极简主体）",midu:"高",guangwei:"顶光",huafu:"9:16"},
+  "前后对比":{bg:"纯色底·低白",paifa:"平视（正视）",banshi:"左右分栏",jingshen:"2（常规层次）",midu:"中",guangwei:"平光",huafu:"9:16"},
+  "行动收尾":{bg:"纯色底·低白",paifa:"平视（正视）",banshi:"满版居中",jingshen:"1（极简主体）",midu:"低",guangwei:"平光",huafu:"9:16"},
+  "多角度图":{bg:"纯色底·低白",paifa:"正俯视（平铺）",banshi:"网格阵列",jingshen:"1（极简主体）",midu:"高",guangwei:"顶光",huafu:"1:1"},
+  "比例场景":{bg:"浅色织物",paifa:"平视（正视）",banshi:"三分法",jingshen:"1（极简主体）",midu:"中",guangwei:"平光",huafu:"1:1"},
+  "效果展示":{bg:"纯色底·低白",paifa:"平视（正视）",banshi:"满版居中",jingshen:"1（极简主体）",midu:"低",guangwei:"平光",huafu:"1:1"},
+  "系列组合":{bg:"纯色底·低白",paifa:"正俯视（平铺）",banshi:"网格阵列",jingshen:"1（极简主体）",midu:"高",guangwei:"顶光",huafu:"1:1"}
+};
+const GENERIC_DEFAULT = {bg:"纯色底·低白",paifa:"正俯视（平铺）",banshi:"网格阵列",jingshen:"1（极简主体）",midu:"高",guangwei:"顶光",huafu:"4:3"};
+
+const POS9 = ["上左","上中","上右","中左","中中","中右","下左","下中","下右"];
+
+/* ════════════════════ 状态 ════════════════════ */
+/* ⭐ 两个图片通道的【唯一定义源】——全文只允许「产品图」「风格参考图」两种完整称谓 */
+const IMG_KIND={
+  PRODUCT:{key:"product",label:"产品图",badge:"主体",role:"保真：锁产品本体，形状/结构/排列不得增删",limit:5,channel:"shrink"},
+  STYLE:{key:"style",label:"风格参考图",badge:"调性",role:"控调性：只借 色调 / 光质 / 影调倾向 / 留白",limit:3,channel:"loose"}
+};
+/* 两条通道的目标是相反的：产品通道「缩」（最大化约束），风格通道「放」（最小化干预） */
+const STYLE_KEYS=["色调","光质","影调倾向","留白"];
+const state = {
+  step:1, analyzed:false,
+  platform:"douyin", kind:"suite", lang:"中文", count:12,
+  on:new Set([0,1,2,3,4,5,6,7,8,9,10,11]),
+  direction:0,
+  useRefStyle:false,   // 「使用风格参考图」开关（从 DOM class 收进 state，作为唯一可靠状态源）
+  refImgs:[],          // 风格参考图（base64）：独立通道，只提调性，不与产品图合并
+  stylePrint:null,     // 风格指纹（视觉模型第二路调用的产出）：{色调,光质,影调倾向,留白,置信度}
+  prodImgs:[],         // 产品图（base64）：喂给视觉模型读图；第 1 张＝主体
+
+  usingSample:false,   // 是否载入示例（事实卡为样本，非真实视觉模型产出）
+  vision:null,         // 视觉模型产出：事实卡 + 方向（null=待接入）
+  shotCfg:{},          // {shotName:{...slots}}
+  shotText:{},         // {shotName:{text档,标题,语言,字体,字号,颜色,位置,保留标识}}
+  plans:{},            // {shotName:{visualMode,aspect,scene,action,camera,composition,layout,headline,constraints,status}}
+  fidelity:"strict",   // 还原档位：strict 严格还原 / light 轻度重构 / free 自由裂变
+  planStyle:"",        // 整套统一项（模型给）
+  angleRotation:"",    // 机位轮换说明（模型给）
+  planFocus:null,      // 弹窗要定位的镜头
+  planning:false,
+  edShot:null
+};
+
+/* ════════════════════ 工具 ════════════════════ */
+const $ = s=>document.querySelector(s);
+const esc = s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+let toastTimer;
+function toast(msg){const t=$("#toast");t.textContent=msg;t.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("show"),2200);}
+
+/* ════════════════════ 模型接入层（照抄轻量工作台的成熟做法） ════════════════════ */
+const LS={
+  get(k,d){try{const v=localStorage.getItem("wb_"+k);return v?JSON.parse(v):d;}catch(e){return d;}},
+  set(k,v){try{localStorage.setItem("wb_"+k,JSON.stringify(v));}catch(e){}}
+};
+const PRESETS={
+  dashscope:{vBase:"https://dashscope.aliyuncs.com/compatible-mode/v1",vModel:"qwen-vl-max"},
+  zhipu:{vBase:"https://open.bigmodel.cn/api/paas/v4",vModel:"glm-4.6v-flashx"}
+};
+/* 预置配置（默认留空，需自行填写）
+   在界面「渠道配置」里填自己的 Base URL / 模型名 / API Key，
+   配置只保存在本机浏览器 localStorage，不会上传任何服务器。 */
+const BAKED_API={
+  vBase:"https://dashscope.aliyuncs.com/compatible-mode/v1",vModel:"qwen-vl-max",
+  vKey:"",
+  vPath:"/chat/completions",tBase:"",tModel:"",tKey:""
+};
+let API=(()=>{
+  const d=JSON.parse(JSON.stringify(BAKED_API));
+  const saved=LS.get("api",null);
+  if(saved)Object.keys(saved).forEach(k=>{const v=saved[k];if(v!==""&&v!==null&&v!==undefined)d[k]=v;});
+  return d;
+})();
+function isLocalProxy(b){return /^https?:\/\/(127\.0\.0\.1|localhost)(:|\/|$)/.test(String(b||""));}
+function visionCfg(){return {base:API.vBase,model:API.vModel,key:API.vKey};}
+function textCfg(){return {base:API.tBase||API.vBase,model:API.tModel||API.vModel,key:API.tKey||API.vKey};}
+function hasVision(){const c=visionCfg();return !!(c.base&&c.model&&(c.key||isLocalProxy(c.base)));}
+function hasText(){const c=textCfg();return !!(c.base&&c.model&&(c.key||isLocalProxy(c.base)));}
+function paintApiDot(){
+  const on=hasVision();
+  ["#apiDot","#apiDot2"].forEach(s=>{const n=$(s);if(n)n.classList.toggle("on",on);});
+}
+function openApi(){fillApi();$("#apiMask").classList.add("on");}
+function closeApi(){$("#apiMask").classList.remove("on");}
+function fillApi(){
+  $("#vBase").value=API.vBase||"";$("#vModel").value=API.vModel||"";$("#vKey").value=API.vKey||"";
+  $("#tBase").value=API.tBase||"";$("#tModel").value=API.tModel||"";$("#tKey").value=API.tKey||"";
+  $("#vPath").value=API.vPath||"/chat/completions";
+}
+function readApi(){
+  API={vBase:$("#vBase").value.trim(),vModel:$("#vModel").value.trim(),vKey:$("#vKey").value.trim(),
+       vPath:($("#vPath").value.trim()||"/chat/completions"),
+       tBase:$("#tBase").value.trim(),tModel:$("#tModel").value.trim(),tKey:$("#tKey").value.trim()};
+  LS.set("api",API);paintApiDot();
+}
+async function post(base,path,key,body){
+  const url=base.replace(/\/+$/,"")+(path.startsWith("/")?path:"/"+path);
+  const h={"Content-Type":"application/json"};
+  if(key)h.Authorization="Bearer "+key;         // 空 key 就不带这个头，交给本机转发补
+  let r;
+  try{r=await fetch(url,{method:"POST",headers:h,body:JSON.stringify(body)});}
+  catch(e){throw new Error("网络/跨域失败（改用 proxy.py 本地转发，Base URL 填 http://127.0.0.1:8770）");}
+  const txt=await r.text();
+  if(!r.ok)throw new Error("HTTP "+r.status+" "+(txt||"").slice(0,180));
+  try{return JSON.parse(txt);}catch(e){throw new Error("返回不是 JSON："+txt.slice(0,140));}
+}
+function extractJSON(txt){
+  txt=String(txt).replace(/```json/gi,"").replace(/```/g,"").trim();
+  const i=txt.indexOf("{"),k=txt.lastIndexOf("}");
+  if(i<0||k<0)throw new Error("模型没返回 JSON："+txt.slice(0,120));
+  return JSON.parse(txt.slice(i,k+1));
+}
+async function callJSON(cfg,messages,maxTokens){
+  const body={model:cfg.model,messages,temperature:0.35,max_tokens:maxTokens||4096};
+  const j=await post(cfg.base,API.vPath||"/chat/completions",cfg.key,body);
+  const txt=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||"";
+  if(!txt)throw new Error("模型返回空内容");
+  try{window.__wbLastRaw=txt;}catch(e){}   /* 供开发模式透视层取「清洗前的原始返回」 */
+  return extractJSON(txt);
+}
+/* ═══════════════════════════════════════════════════════════════
+   视觉理解提示词（里子）
+   规则来源：飞书 SOP《AI电商设计全流程》 + up8ai(canvas.up8ai.com) 真实 system prompt
+   存档：侦察素材/飞书SOP-AI电商设计全流程/_提炼-视觉理解增强规则.md
+   ═══════════════════════════════════════════════════════════════ */
+/* 视觉模型 System —— 逐字抄 up8ai */
+const VISION_SYS="你是电商视觉总监。只返回合法 JSON，不要 Markdown。所有商品事实、卖点和画面标注必须有产品图或用户说明作为依据，不得编造尺寸、认证、材质等级、价格、产能和功效。视觉定位属于推断，不等于可宣传事实。用户明确要求和商品事实优先，平台风格偏好不能改变商品本身。";
+
+/* 视觉模型 User：飞书「资深电商视觉分析师」角色 + up8ai 商品分析五条 + 分品类/结构锁定 + schema */
+function visionPrompt(brief){
+  const ub=(brief&&String(brief).trim())?String(brief).trim():"（无）";
+  return `【角色】资深电商视觉分析师（飞书 SOP · 三步角色法 第一步）。
+
+请仔细观察并分析用户上传的产品图片，如实提取信息，不推断、不美化、不补图上没有的东西。
+
+【分品类识别（飞书 19 号）】
+先判定产品所属细分品类，并识别：核心材质（如玻璃/亚克力/不锈钢/铸铁/棉麻/真丝/牛皮/金属/塑料等）、表面工艺（哑光/镜面/拉丝/浮雕/烫金/针织纹理等）、结构细节（部件组成 / 开合方式 / 接口位置）、主要颜色与视觉风格。记录原图色彩与光影方向，确保后续不偏离原图基调。
+
+【商品分析规则（逐字抄 up8ai，必须严格遵守）】
+1. 不止识别大类，还要识别具体款式、轮廓比例、纹理、光泽、接缝/边缘、连接结构、表面处理及可见包装。material、craftsmanship、designStyle 分别描述材质表现、做工和设计语言，并标明来源为用户说明、图中可见或待确认。
+2. qualityTier 是用于拍摄的视觉定位，不是价格、真伪或实际品质鉴定。结合用户明确定位、可见做工和设计细节，选择 premium、mid、mass、uncertain 中一个值；tierRationale 必须给出具体依据和不确定处，confidence 用高/中/低。仅凭拍摄背景、品牌标识、颜色或商品大类不能判为高端。图片只能看出皮革/木纹/金属质感时，不得断言真皮、实木、贵金属或具体工艺。
+3. 用户明确的目标定位优先用于视觉策略，但不改变可核验商品事实。证据不足用 uncertain，保持真实干净，不自动宣称高端。未知尺寸、价格、认证、材质等级、性能和品牌资历不得写入事实或卖点。
+4. uncertainItems 只列出需要用户补充或核验的具体信息，不能把已确认事实重复放入。riskFlags 逐条以 [高]、[中] 或 [低] 开头：高表示会造成事实性误导或严重影响出图，中表示可能影响定位/构图，低表示轻微优化提醒；不要把用户明确的商品定位本身当作风险，单纯材质待确认放入 uncertainItems，不自动判为高风险。只列有依据且与本次方案相关的提醒；没有待确认项或风险时对应数组返回 []，不要照抄示例或凑齐三个等级。
+5. 【结构锁定 Structure Lock】严禁改变产品的轮廓线、摄像机角度、产品摆放方向；产品必须保持 100% 形态一致性。
+
+【用户补充说明（可选，可能为空）】
+${ub}
+说明：以上为用户提供的资料，可作为「用户说明」来源写入（material 等字段可标「用户说明」）；用户未提供的信息一律按图中可见或待确认处理，不得臆造。
+
+【输出】只输出一个 JSON 对象，不要解释、不要 markdown 代码块：
+{"category":"","productType":"","qualityTier":"premium|mid|mass|uncertain","tierRationale":"","confidence":"高|中|低","material":"","craftsmanship":"","designStyle":"","intendedUse":[""],"allowedScenes":[""],"forbiddenScenes":[""],"uncertainItems":[""],"facts":"","riskFlags":["[高] …","[中] …","[低] …"],"sellPoints":[""]}
+字段要求：
+- category=商品类别；productType=商品类型；
+- qualityTier 四选一，tierRationale 必须给出具体依据与不确定处，confidence 填 高/中/低；
+- material 材质表现 / craftsmanship 工艺 / designStyle 款式设计，各一句（不能确认时写「待确认」）；
+- intendedUse 用途数组；allowedScenes 适用场景数组；forbiddenScenes 禁止场景数组；
+- uncertainItems 3-5 条「图中无法确认」的具体信息（只列需补充/核验的）；
+- facts 可核实事实（把图上可见的事实逐条列清）；
+- riskFlags 每条以 [高]/[中]/[低] 开头，无风险返回 []；
+- sellPoints 3-5 条能被画面表达的卖点（每条 2-8 字，禁止「品质好」这类空话与不可证实宣称）。`;
+}
+async function visionFacts(imgDataUrl,brief){
+  return callJSON(visionCfg(),[
+    {role:"system",content:VISION_SYS},
+    {role:"user",content:[{type:"image_url",image_url:{url:imgDataUrl}},{type:"text",text:visionPrompt(brief)}]}
+  ],4096);
+}
+/* ═══════════════════════════════════════════════════════════════
+   风格指纹提取器 —— 与产品图【完全分开】的第二路视觉调用
+   只提 4 项：色调 / 光质 / 影调倾向 / 留白。不描述主体、不复制构图。
+   （飞书：多图参考时必须明确指出不同图片需参考的不同元素）
+   ═══════════════════════════════════════════════════════════════ */
+const STYLE_SYS="你是电商视觉调性分析专家。只返回合法 JSON，不要 Markdown。你的唯一任务是提取风格参考图的「整体调性」，绝不描述或复制其中的产品、主体、构图与文字。";
+function stylePrompt(){
+  return `这张图在本任务里只作为「风格参考图」使用（不是产品图）。请只回答四件事，每件一句、不超过 20 字：
+
+1. 色调：主色倾向、冷暖、饱和度关系（例：暖木调、低饱和米白）
+2. 光质：光的方向与软硬（例：侧向柔和漫射光、大面积高光过渡）
+3. 影调倾向：明暗对比结构（例：低对比、亮部通透暗部不死黑）——注意只要「倾向」，不要给明暗数值
+4. 留白：留白方式与画面呼吸感（例：大面积留白、主体偏下）
+
+【严禁】不要描述图中产品是什么、不要复制它的构图与版式、不要提取其中任何文字。
+
+只输出 JSON：{"色调":"","光质":"","影调倾向":"","留白":"","置信度":"高|中|低"}`;
+}
+async function stylePrint(imgDataUrl){
+  return callJSON(visionCfg(),[
+    {role:"system",content:STYLE_SYS},
+    {role:"user",content:[{type:"image_url",image_url:{url:imgDataUrl}},{type:"text",text:stylePrompt()}]}
+  ],1024);
+}
+/* 文本模型：事实卡 → 4 个方向 + 策展卖点（方向规则抄 up8ai 第 5 条）
+   【2026-09-25 摘除】原把 446 款抽样倍率注入方向生成，已整段删除。
+   理由：抽样规律是小样本归纳，与模型的全量视觉先验不是一个量级，注入只会干扰它。
+   留档：产出/构图解剖/爆款要素倍率表_全饰品.csv（页内常量 STATS_ARCHIVE，只留档不进提示词）。 */
+async function textDirections(facts,platformLabel,shots){
+  const sys="你是资深电商套图视觉策划。只返回合法 JSON，不要 Markdown。方向必须服从商品事实，平台风格偏好不能改变商品本身。";
+  const prompt=`商品分析（定位与推测只指导摄影，不直接作为广告事实）：${JSON.stringify(facts)}
+平台：${platformLabel}；本平台镜头序列：${shots.join(" / ")}。
+
+先给商品分析结论，再给 4 个适合该商品定位且互不重复的方向。
+要求（抄 up8ai 方向规则）：
+- 四个方向都要适合该商品定位，以场景、光线、镜头、色彩区分；不能为追求差异把高端产品改成促销海报。
+- 高端以全幅生活方式/使用场景和单幅材质特写为主，用光线、真实空间和做工表达品味，不靠黑金、大理石、豪宅、徽章堆砌。
+- 推荐理由必须连接商品证据、目标受众和画面策略。
+- 方向分型可参考（飞书 20 号）：主体展示 / 使用场景 / 生活方式 / 创意概念 / 电商应用。
+- 不得编造产品不成立的成分/功效/认证/价格。
+
+输出 JSON：
+{"directions":[{"name":"方向名(6-12字)","desc":"一句话画面描述","why":"为什么适合（连接商品证据/受众/画面策略）","rule":["规则提示词1","规则提示词2"]}],"recommendedStyleId":"推荐方向名","recommendedReason":"推荐理由","sellPoints":["卖点1","卖点2"]}
+规则：
+- directions 恰好 4 个，互不重复；rule 3-5 条，来自电商「主图/场景/卖点信息图/海报KV」四类规范；
+- recommendedStyleId 必须来自返回的 directions；
+- sellPoints 3-5 条，能被画面表达，每条 2-8 字；`;
+  return callJSON(textCfg(),[{role:"system",content:sys},{role:"user",content:prompt}],4096);
+}
+/* 模型返回 → 统一 schema（对齐 up8ai 字段契约） */
+function arrOf(x){return Array.isArray(x)?x.map(v=>String(v)).filter(v=>v&&v.trim()):(x?[String(x)]:[]);}
+function normalizeFacts(f){
+  f=f||{};
+  const r=f.risks||{};
+  const legacy=[];if(r.hi)legacy.push("[高] "+r.hi);if(r.mid)legacy.push("[中] "+r.mid);if(r.lo)legacy.push("[低] "+r.lo);
+  const u=f.usage||{};
+  return {
+    name:f.name||f.productType||"未命名产品",
+    family:f.family||f.category||"未归类",
+    category:f.category||f.family||"",
+    productType:f.productType||"",
+    qualityTier:["premium","mid","mass","uncertain"].includes(f.qualityTier)?f.qualityTier:"uncertain",
+    tierRationale:f.tierRationale||f.basis||"",
+    confidence:["高","中","低"].includes(f.confidence)?f.confidence:"中",
+    material:f.material||(f.understanding&&f.understanding.material)||"待确认",
+    craftsmanship:f.craftsmanship||(f.understanding&&f.understanding.craft)||"待确认",
+    designStyle:f.designStyle||(f.understanding&&f.understanding.design)||"",
+    intendedUse:arrOf(f.intendedUse).length?arrOf(f.intendedUse):arrOf(u.use),
+    allowedScenes:arrOf(f.allowedScenes).length?arrOf(f.allowedScenes):arrOf(u.scene),
+    forbiddenScenes:arrOf(f.forbiddenScenes).length?arrOf(f.forbiddenScenes):arrOf(u.forbidden),
+    uncertainItems:arrOf(f.uncertainItems).length?arrOf(f.uncertainItems):arrOf(f.uncertain),
+    facts:Array.isArray(f.facts)?f.facts.join("；"):(f.facts||u.facts||""),
+    riskFlags:arrOf(f.riskFlags).length?arrOf(f.riskFlags):legacy,
+    sellPoints:arrOf(f.sellPoints)
+  };
+}
+function riskRows(flags){
+  const list=(flags||[]).map(x=>{
+    const m=String(x).match(/^\s*\[(高|中|低)\]\s*/);
+    const lv=m?m[1]:"中";
+    const cls=lv==="高"?"hi":(lv==="低"?"lo":"mid");
+    const t=m?String(x).slice(m[0].length):String(x);
+    return '<li><b class="'+cls+'">['+lv+']</b>'+esc(t)+"</li>";
+  }).join("");
+  return list||'<li style="color:var(--stone-400)">（模型未提示风险）</li>';
+}
+/* 【2026-09-25 中性化】原输出「446 款抽样倍率」行，已改。
+   原因：抽样的「频次排行」本身不是判断依据 —— 出现最多的构图恰好是爆款率最低的。 */
+function evidenceLine(){
+  return "判断依据：视觉模型对产品图的读图结论 + 平台视觉规范（飞书 SOP G1–G6）；不注入我们自己的库内频次统计";
+}
+/* 弹窗事件 */
+document.querySelectorAll("[data-preset]").forEach(b=>{
+  b.onclick=()=>{const p=PRESETS[b.dataset.preset];if(!p)return;
+    $("#vBase").value=p.vBase;$("#vModel").value=p.vModel;
+    if(!$("#tBase").value)$("#tBase").value=p.vBase;
+    if(!$("#tModel").value)$("#tModel").value=p.vModel;
+    toast("已填预设，记得粘贴 key");};
+});
+$("#apiBtn").onclick=openApi;
+$("#apiMask").addEventListener("click",e=>{if(e.target===$("#apiMask"))closeApi();});
+$("#apiSave").onclick=()=>{readApi();closeApi();toast("已保存到本机浏览器");if(state.step===2)render02();};
+$("#apiTest").onclick=async()=>{
+  readApi();
+  const cfg=visionCfg();
+  if(!cfg.base||!cfg.model){toast("先填 Base URL 与模型名");return;}
+  toast("测试中…");
+  try{
+    const j=await post(cfg.base,API.vPath||"/chat/completions",cfg.key,
+      {model:cfg.model,messages:[{role:"user",content:"只回复两个字：可用"}],max_tokens:20});
+    const t=j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content;
+    toast("连接成功："+(t||"OK"));
+  }catch(e){toast("连接失败："+e.message);}
+};
+paintApiDot();
+function copyText(text){
+  try{navigator.clipboard&&navigator.clipboard.writeText(text);}catch(e){}
+  toast("提示词已复制，可直接粘贴给生图模型");
+}
+function multOf(dim,val){
+  if(dim==="背景")return null;
+  const m=STATS_ARCHIVE[dim]&&STATS_ARCHIVE[dim][val];
+  if(m==null)return null;
+  return m;
+}
+function multChip(dim,val){
+  const m=multOf(dim,val);
+  if(m==null)return '<span class="mult mid">—</span>';
+  const cls=m>=1.2?"good":(m<0.85?"bad":"mid");
+  return '<span class="mult '+cls+'">'+(m>=1?"⬆":"⬇")+m.toFixed(2)+"×</span>";
+}
+
+/* ════════════════════ 步骤路由 ════════════════════ */
+function unlockSteps(){
+  document.querySelectorAll("#steps .step").forEach(el=>{
+    const n=+el.dataset.step;
+    el.classList.toggle("locked", n>1 && !state.analyzed);
+    el.classList.toggle("done", n<state.step);
+  });
+}
+function showStep(n){
+  if(n>1 && !state.analyzed){toast("请先在 01 完成「分析/生成视觉方案」");return;}
+  state.step=n;
+  document.querySelectorAll(".page").forEach((p,i)=>p.classList.toggle("on", i===n-1));
+  document.querySelectorAll("#steps .step").forEach(el=>el.classList.toggle("on", +el.dataset.step===n));
+  unlockSteps();
+  if(n===2)render02();
+  if(n===3){render03();if(state.vision&&!state.usingSample&&hasText()&&!Object.keys(state.plans).length)rePlanAll();}
+  if(n===4)render04();
+  $(".main").scrollTop=0;
+}
+document.querySelectorAll("#steps .step").forEach(el=>{
+  el.onclick=()=>{ if(!el.classList.contains("locked")) showStep(+el.dataset.step); };
+});
+function resetAll(){
+  state.analyzed=false;state.direction=0;state.shotCfg={};state.shotText={};
+  state.usingSample=false;state.vision=null;state.refImgs=[];state.count=12;
+  state.stylePrint=null;state.plans={};state.fidelity="strict";state.planStyle="";state.angleRotation="";
+  state.on=new Set([0,1,2,3,4,5,6,7,8,9,10,11]);
+  showStep(1);unlockSteps();renderChips();toast("已新建任务（示例数据已清，可直接载入示例或上传你的图）");
+}
+function initShotsForSelected(){
+  const shots=selectedShots();
+  shots.forEach(s=>{
+    if(!state.shotCfg[s])state.shotCfg[s]=Object.assign({},SHOT_DEFAULTS[s]||GENERIC_DEFAULT);
+    if(!state.shotText[s])state.shotText[s]={wendang:"短标题（7–16字）",biaoti:state.usingSample?DEMO.sellPoints[0]:"主标题（待文本模型生成）",lang:state.lang,ziti:"宋体",zihao:20,yanse:"#7c2d12",weizhi:"下右",baoliu:true};
+  });
+}
+
+/* ════════════════════ 第1步交互 ════════════════════ */
+/* 图片上传 */
+$("#fileIn").addEventListener("change",e=>{
+  const files=[...e.target.files].slice(0,IMG_KIND.PRODUCT.limit);
+  const drop=$("#drop");
+  drop.querySelectorAll(".thumb").forEach(t=>t.remove());
+  state.prodImgs=files.map(()=>"");state.usingSample=false;state.vision=null;
+  files.forEach((f,i)=>{
+    const d=document.createElement("div");d.className="thumb";
+    d.innerHTML='<img src="'+URL.createObjectURL(f)+'"><span class="no">0'+(i+1)+'</span>'
+      +(i===0?'<span class="no2">'+IMG_KIND.PRODUCT.badge+'</span>':'');
+    drop.appendChild(d);
+    /* 按下标写回 → 顺序恒等于上传顺序（多图 FileReader 并发不再乱序） */
+    const r=new FileReader();r.onload=ev=>{state.prodImgs[i]=ev.target.result;};r.readAsDataURL(f);
+  });
+  $("#picCount").textContent=files.length+"/"+IMG_KIND.PRODUCT.limit;
+  if(files.length)toast(hasVision()?"已添加 "+files.length+" 张产品图（第 1 张＝主体），点「分析/生成视觉方案」走模型读图":"已添加 "+files.length+" 张产品图（未配模型 → 右上「⚙ 模型设置」）");
+  e.target.value="";
+});
+/* 下拉 */
+function closeAll(){document.querySelectorAll(".sel-menu").forEach(m=>m.hidden=true);}
+document.addEventListener("click",e=>{
+  const btn=e.target.closest(".sel-btn");
+  if(!btn){closeAll();return;}
+  const menu=btn.closest(".sel").querySelector(".sel-menu");
+  const wasOpen=!menu.hidden;closeAll();
+  if(!wasOpen)menu.hidden=true===menu.hidden?false:true, menu.hidden=!wasOpen?false:menu.hidden=false||false;
+  if(!wasOpen)menu.hidden=false;
+  e.stopPropagation();
+});
+function buildMenu(root,items,current,onPick){
+  const menu=root.querySelector(".sel-menu");menu.innerHTML="";
+  items.forEach(it=>{
+    const b=document.createElement("button");b.type="button";
+    b.className="opt"+(it.value===current?" on":"");
+    b.innerHTML=esc(it.label)+(it.description?"<small>"+esc(it.description)+"</small>":(it.hint?"<small>"+esc(it.hint)+"</small>":""));
+    b.onclick=()=>{onPick(it.value);closeAll();};
+    menu.appendChild(b);
+  });
+}
+{
+  const root=document.querySelector('[data-sel="platform"]');
+  buildMenu(root,Object.entries(PLATFORMS).map(([k,v])=>({value:k,label:v.label,hint:v.hint})),state.platform,v=>{
+    state.platform=v;root.querySelector(".v").textContent=PLATFORMS[v].label;
+    $("#tagPlatform").textContent=PLATFORMS[v].label;renderChips();
+  });
+}
+{
+  const root=document.querySelector('[data-sel="kind"]');
+  buildMenu(root,KINDS,state.kind,v=>{
+    state.kind=v;root.querySelector(".v").textContent=(KINDS.find(k=>k.value===v)||{}).label;
+    const r=RANGES[state.kind];state.count=Math.min(Math.max(state.count,r.min),r.max);paintSlider();
+  });
+}
+{
+  const root=document.querySelector('[data-sel="lang"]');
+  buildMenu(root,LANGS.map(l=>({value:l,label:l})),state.lang,v=>{
+    state.lang=v;root.querySelector(".v").textContent=v;renderChips();
+  });
+}
+/* chips + 滑块 */
+function renderChips(){
+  const all=PLATFORMS[state.platform].shots;
+  const box=$("#chips");box.innerHTML="";
+  all.forEach((name,i)=>{
+    const active=state.on.has(i);
+    const b=document.createElement("button");b.type="button";
+    b.className="chip"+(active?" on":"");b.textContent=(active?"✓ ":"")+name;
+    b.onclick=()=>{active?state.on.delete(i):state.on.add(i);renderChips();};
+    box.appendChild(b);
+  });
+  paintSlider();
+}
+const slider=$("#slider");let dragging=false;
+function paintSlider(){
+  const r=RANGES[state.kind];const pct=(state.count-r.min)/Math.max(r.max-r.min,1)*100;
+  $("#shotN").textContent=state.count;
+  $("#sliderDot").style.left=pct+"%";$("#sliderTrack").style.width=pct+"%";
+}
+function setFromEvent(e){
+  const r=RANGES[state.kind];const box=slider.getBoundingClientRect();
+  const x=Math.min(Math.max((e.touches?e.touches[0].clientX:e.clientX)-box.left,0),box.width);
+  state.count=Math.round(x/box.width*(r.max-r.min))+r.min;paintSlider();
+}
+slider.addEventListener("pointerdown",e=>{dragging=true;setFromEvent(e);});
+window.addEventListener("pointermove",e=>{if(dragging)setFromEvent(e);});
+window.addEventListener("pointerup",()=>dragging=false);
+/* 风格参考图：独立通道开关（状态收进 state，DOM class 只做呈现） */
+function toggleRefStyle(){
+  state.useRefStyle=!state.useRefStyle;
+  renderRef();
+  if(state.useRefStyle)toast("风格参考图 = 独立通道，只提调性（色调 / 光质 / 影调倾向 / 留白）");
+}
+function renderRef(){
+  $("#refSw").classList.toggle("on",!!state.useRefStyle);
+  $("#refArea").hidden=!state.useRefStyle;
+}
+function renderRefImgs(){
+  const drop=$("#refDrop");
+  drop.querySelectorAll(".thumb").forEach(t=>t.remove());
+  state.refImgs.forEach((src,i)=>{
+    const d=document.createElement("div");d.className="thumb";
+    d.innerHTML=(src?'<img src="'+src+'">':'<div style="width:100%;height:100%;background:rgba(127,127,127,.15)"></div>')
+      +'<span class="no">S'+(i+1)+'</span>';
+    drop.insertBefore(d,drop.querySelector(".drop-add"));
+  });
+  $("#refCnt").textContent=state.refImgs.length+"/"+IMG_KIND.STYLE.limit+" · 可选";
+}
+$("#refFile").addEventListener("change",e=>{
+  const room=IMG_KIND.STYLE.limit-state.refImgs.length;
+  if(room<=0){toast("风格参考图最多 "+IMG_KIND.STYLE.limit+" 张（建议 1 张即可）");e.target.value="";return;}
+  const use=[...e.target.files].slice(0,room);
+  const base=state.refImgs.length;
+  state.refImgs=state.refImgs.concat(use.map(()=>""));
+  use.forEach((f,i)=>{const r=new FileReader();r.onload=ev=>{state.refImgs[base+i]=ev.target.result;renderRefImgs();};r.readAsDataURL(f);});
+  state.stylePrint=null;   // 换了风格图 → 旧风格指纹作废，下次进 02 页重新提取
+  if(use.length)toast("已添加 "+use.length+" 张风格参考图（仅用于提取整体调性）"+(use.length<e.target.files.length?"，超出上限的已忽略":""));
+  e.target.value="";
+});
+
+/* 分析：视觉模型读图 → 事实卡，文本模型 → 方向。没配模型/没图则明确提示，绝不伪造 */
+async function analyze(){
+  if(!state.on.size){toast("至少勾选 1 个镜头");return;}
+  if(state.usingSample){initShotsForSelected();showStep(2);toast("示例：古风流苏发簪（点右上 ⚙ 可接模型、换自己的图）");return;}
+  if(!state.prodImgs.length){toast("请先上传产品图，或点「载入示例」体验结构");return;}
+  if(!hasVision()){toast("未配模型：点右上「⚙ 模型设置」填 key，或用 proxy.py 起本地转发");openApi();return;}
+  const btn=$("#btnPlanTxt");const old=btn.innerHTML;
+  try{
+    btn.innerHTML='<span class="spin"></span> 视觉模型读图中…';
+    const facts=await visionFacts(state.prodImgs[0],($("#brief")||{}).value||"");
+    btn.innerHTML='<span class="spin"></span> 文本模型出方向…';
+    const dirs=await textDirections(facts,PLATFORMS[state.platform].label,selectedShots());
+    const d=normalizeFacts(facts);
+    d.directions=((dirs&&dirs.directions)||[]).map(x=>({
+      name:x.name||"方向",
+      desc:x.desc||"",why:x.why||"",
+      rule:(Array.isArray(x.rule)?x.rule:[]).map(r=>String(r))
+    }));
+    d.sellPoints=(dirs&&dirs.sellPoints)||d.sellPoints||[];
+    if(!d.directions.length)throw new Error("文本模型未返回方向，请重试");
+    if(!d.sellPoints.length)d.sellPoints=["（模型未返回卖点，可在 04 页手动填写）"];
+    d.recommendedStyleId=(dirs&&dirs.recommendedStyleId)||"";
+    d.recommendedReason=(dirs&&dirs.recommendedReason)||"";
+    d.evidence=evidenceLine();
+    const ri=d.directions.findIndex(x=>x.name===d.recommendedStyleId);
+    state.direction=ri>=0?ri:0;
+    state.vision=d;state.analyzed=true;state.usingSample=false;
+    initShotsForSelected();
+    showStep(2);toast("✅ 视觉模型读图 + 文本模型出方向完成");
+  }catch(e){
+    toast("模型调用失败："+(e&&e.message||e));
+  }finally{
+    btn.innerHTML=old;
+  }
+}
+/* 一键载入示例：把示例产品作为视觉模型的「样本」走通全流程 */
+function loadDemo(){
+  state.usingSample=true;state.vision=DEMO;state.analyzed=true;state.prodImgs=[];
+  initShotsForSelected();
+  showStep(2);
+  toast("已载入示例：古风流苏发簪（示例数据 · 非你上传图的真实理解）");
+}
+function selectedShots(){
+  const all=PLATFORMS[state.platform].shots;
+  return [...state.on].sort((a,b)=>a-b).map(i=>all[i]).filter(Boolean);
+}
+
+/* ════════════════════ 第2步渲染 ════════════════════ */
+const TIER_LABEL={premium:"高端定位",mid:"品质定位",mass:"大众定位",uncertain:"定位待确认"};
+const TIER_CLS={premium:"gold",mid:"mid",mass:"mass",uncertain:"un"};
+function render02(){
+  const d=state.vision;
+  const sample=state.usingSample;
+  const modelBar=`<div class="model-bar">
+    <span class="mbadge vis${hasVision()?" live":""}">📷 视觉模型 · 商品事实卡 ${hasVision()?"· 已接入":"· 未接入"}</span>
+    <span class="mbadge txt${hasText()?" live":""}">📝 文本模型 · 方向生成（规则：飞书 SOP + up8ai） ${hasText()?"· 已接入":"· 未接入"}</span>
+  </div>`;
+
+  /* 未接入视觉模型：保持空态，绝不伪造事实卡 */
+  if(!d){
+    $("#page2").innerHTML=`
+    <div class="page-head"><div>
+      <h1>选择视觉方向</h1>
+      <div class="sub">商品理解与方向由模型生成。当前未接入视觉模型，请先上传产品图并接入视觉模型，或载入示例查看结构。</div>
+    </div><button class="back" onclick="showStep(1)">← 返回</button></div>
+    ${modelBar}
+    <div class="factcard pending">
+      <div class="factcard-top"><span class="pill orange">商品理解 · 待视觉模型接入</span></div>
+      <div class="lockbox">🔒 事实卡将由<b>视觉模型</b>对上传的产品图理解后生成——材质 / 工艺 / 款式 / 定位档 / 判断把握 / 用途 / 风险均来自模型视觉理解（规则：飞书 SOP + up8ai），不由人工插入或凭空捏造。</div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="tbtn" type="button" onclick="openApi()">⚙ 去配置模型（千问 / 智谱）</button>
+        <button class="tbtn" type="button" onclick="showStep(1)">← 回上一步传图</button>
+      </div>
+    </div>
+    <div class="dir-grid"><div class="lockbox" style="grid-column:1/-1">✦ 方向卡将由<b>文本模型</b>基于事实卡输出 4 个互不重复方向（规则：飞书 SOP + up8ai），每个方向背后挂规则提示词。接入模型后此处展开。</div></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:14px"><div class="cta" style="max-width:420px;width:100%">
+      <button type="button" onclick="loadDemo()">载入示例查看结构</button>
+      <button type="button" onclick="toast('演示版：直出需要接生图通道')">直出成果</button></div></div>`;
+    return;
+  }
+
+  const sampleBanner=sample
+    ? `<div class="sample-banner">⚠ 示例数据：以下为「${esc(d.name)}」样本。载入你自己的产品图并接入视觉模型后，此处将替换为对你图片的理解，不沿用样本内容。</div>`
+    : "";
+  const uses=d.intendedUse||[],scenes=d.allowedScenes||[],forb=d.forbiddenScenes||[],unc=d.uncertainItems||[];
+  const tierOn=d.recommendedStyleId&&d.directions[state.direction]&&d.directions[state.direction].name===d.recommendedStyleId;
+
+  $("#page2").innerHTML=`
+  <div class="page-head"><div>
+    <h1>选择视觉方向</h1>
+    <div class="sub">商品理解与方向由模型生成（规则：飞书 SOP + up8ai）；选一个方向后再细化每一张图的镜头方案。</div>
+  </div><button class="back" onclick="showStep(1)">← 返回</button></div>
+  ${modelBar}${sampleBanner}
+
+  <div class="factcard">
+    <div class="factcard-top">
+      <span class="pill orange">商品理解</span>
+      ${(d.category||d.productType)?`<span class="pill">${esc(d.category)}${d.productType?" · "+esc(d.productType):""}</span>`:`<span class="pill">${esc(d.name)}</span>`}
+      <span class="pill tier-${TIER_CLS[d.qualityTier]||"un"}">${esc(TIER_LABEL[d.qualityTier]||"定位待确认")}</span>
+      <span class="pill">判断把握：${esc(d.confidence||"中")}</span>
+      ${sample?'<span class="ours" style="background:var(--stone-400)">示例</span>':""}
+    </div>
+    <div class="fact3">
+      <div><h4>材质表现</h4><p>${esc(d.material||"待确认")}</p></div>
+      <div><h4>工艺细节</h4><p>${esc(d.craftsmanship||"待确认")}</p></div>
+      <div><h4>款式设计</h4><p>${esc(d.designStyle||"—")}</p></div>
+    </div>
+    <div class="tertiary"><b>定位依据：</b>${esc(d.tierRationale||"（模型未给出）")}<br><b>说明：</b>视觉定位用于拍摄策略；无法从图片确认的材质、工艺与价格不作为商品事实。</div>
+    <div class="two-col">
+      <div><div class="lbl">待确认 <span class="hint">不影响后续</span></div>
+        <ul class="checklist">${unc.length?unc.map(x=>"<li>· "+esc(x)+"</li>").join(""):'<li style="color:var(--stone-400)">·（无）</li>'}</ul></div>
+      <div><div class="lbl">风险提示</div>
+        <ul class="risk">${riskRows(d.riskFlags)}</ul></div>
+    </div>
+
+    <div class="sec" style="margin-top:12px">
+      <div class="sec-head" style="cursor:pointer" onclick="document.getElementById('factsBody').hidden=!document.getElementById('factsBody').hidden">
+        <div class="sec-head-l"><span class="bar"></span><span>用途与可核实事实</span></div>
+        <span class="chev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span>
+      </div>
+      <div class="sec-body" id="factsBody" hidden>
+        <p class="kv"><b>用途：</b>${esc(uses.join("、")||"—")}</p>
+        <p class="kv"><b>适用场景：</b>${esc(scenes.join("、")||"—")}</p>
+        <p class="kv" style="color:var(--bad)"><b>禁止场景：</b>${esc(forb.join("、")||"—")}</p>
+        <p class="kv"><b>可核实事实：</b>${esc(d.facts||"—")}</p>
+      </div>
+    </div>
+
+    <div class="supp-box">
+      <div class="lbl">待确认项可补充 <span class="hint">可选 · 选品链接 / 外部资料 / 已知参数</span></div>
+      <div style="display:flex;gap:8px;margin-top:6px;align-items:stretch">
+        <textarea class="ta" id="supp2" style="min-height:46px" placeholder="例：粘贴选品链接或商品标题；补「纯银 925」「直径 6mm」等已核验参数。留空不影响出图，模型不会硬填。"></textarea>
+        <button class="tbtn" type="button" onclick="applySupp()">带补充重新分析</button>
+      </div>
+    </div>
+
+    <details class="refonly">
+      <summary>可选参照 · 我们的库内实证（不是主判断标准）</summary>
+      <p>${esc(d.evidence)}</p>
+    </details>
+  </div>
+
+  <div class="dir-grid">
+    ${d.directions.map((dir,i)=>`
+    <button type="button" class="dir-card${i===state.direction?" sel":""}" onclick="pickDir(${i})">
+      <span class="arrow">${i===state.direction?"●":"○"}</span>
+      ${(i===state.direction&&tierOn)?'<span class="rec">⭐ 模型推荐</span>':""}
+      <h3>${esc(dir.name)}</h3>
+      <div class="desc">${esc(dir.desc)}</div>
+      <div class="why">✦ 为什么适合：${esc(dir.why)}</div>
+      ${(dir.rule&&dir.rule.length)?`<details class="rule"><summary>规则提示词 · 飞书 SOP 沉淀</summary><ul>${dir.rule.map(r=>"<li>"+esc(r)+"</li>").join("")}</ul></details>`:""}
+    </button>`).join("")}
+  </div>
+  ${d.recommendedReason?`<div class="recbar">⭐ 模型推荐「${esc(d.recommendedStyleId||d.directions[state.direction].name)}」：${esc(d.recommendedReason)}</div>`:""}
+
+  <div style="display:flex;justify-content:flex-end;margin-top:14px">
+    <div class="cta" style="max-width:420px;width:100%">
+      <button type="button" onclick="showStep(3)">进入逐张方案 →</button>
+      <button type="button" onclick="toast('演示版：直出需要接生图通道')">直出成果</button>
+    </div>
+  </div>`;
+}
+/* 待确认补充口子：把补充信息并入创意要求，再带补充重新分析 */
+function applySupp(){
+  const v=(($("#supp2")||{}).value||"").trim();
+  if(!v){toast("请先填写补充信息（选品链接 / 外部资料）");return;}
+  const b=$("#brief");if(b)b.value=(b.value?b.value+"\n":"")+v;
+  if(state.usingSample||!state.prodImgs.length){toast("已记录补充信息；示例模式不含真实读图，接你自己的产品图后生效");return;}
+  analyze();
+}
+function pickDir(i){state.direction=i;state.plans={};state.planStyle="";state.angleRotation="";render02();}
+
+/* ════════════════════ 第3步渲染 ════════════════════ */
+const PROD_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 2v10"/><path d="M8 12h8"/><path d="M9 12c0 4-2 6-2 9"/><path d="M15 12c0 4 2 6 2 9"/><circle cx="12" cy="4" r="1.6"/><circle cx="9.5" cy="16" r="1"/><circle cx="14.5" cy="17" r="1"/></svg>';
+function frameHTML(cfg){
+  const r=(cfg.huafu==="4:3")?"4/3":(cfg.huafu==="1:1")?"1/1":(cfg.huafu==="9:16")?"9/16":"3/4";
+  let guides="";
+  if(cfg.banshi==="网格阵列")guides='<div style="position:absolute;inset:0;display:grid;grid-template:1fr 1fr/1fr 1fr"><i style="border-right:1px dashed rgba(249,115,22,.4);border-bottom:1px dashed rgba(249,115,22,.4)"></i><i style="border-bottom:1px dashed rgba(249,115,22,.4)"></i><i style="border-right:1px dashed rgba(249,115,22,.4)"></i><i></i></div>';
+  else if(cfg.banshi==="三分法")guides='<div style="position:absolute;inset:0;background-image:linear-gradient(rgba(249,115,22,.3) 1px,transparent 1px),linear-gradient(90deg,rgba(249,115,22,.3) 1px,transparent 1px);background-size:100% 33.3%,33.3% 100%"></div>';
+  else if(cfg.banshi==="左右分栏")guides='<div style="position:absolute;inset:0"><i style="position:absolute;left:50%;top:0;bottom:0;border-left:1px dashed rgba(249,115,22,.4)"></i></div>';
+  else if(cfg.banshi==="上下分栏")guides='<div style="position:absolute;inset:0"><i style="position:absolute;top:50%;left:0;right:0;border-top:1px dashed rgba(249,115,22,.4)"></i></div>';
+  else if(cfg.banshi==="对角构图")guides='<div style="position:absolute;inset:0;background:linear-gradient(to top right,transparent 49.6%,rgba(249,115,22,.4) 49.6%,rgba(249,115,22,.4) 50.4%,transparent 50.4%)"></div>';
+  const h=150*(r==="9/16"?16/9:(r==="3/4"?4/3:(r==="4/3"?3/4:1)));
+  return `<div class="frame" style="height:${Math.round(h)}px">
+    <div class="guides">${guides}</div>
+    <div class="prod">${PROD_SVG}<span>${esc(cfg.paifa.split("（")[0])}<br>${esc(cfg.jingshen.split("（")[0])}景深</span></div>
+    <span class="ratio-tag">${esc(cfg.huafu)}</span>
+  </div>`;
+}
+/* ═══════════════════════════════════════════════════════════════
+   逐张方案（plan）—— 让文本模型按「飞书写提示词的规则」写出逐张生图提示词
+   规则来源：框架库/11-生成端系统提示词库v1（飞书SOP吸收）· G1–G6 六条铁律
+   设计定论：① 光影/背景/构图按品类由模型定，不写死；② 文字走 04 叠字层，底图零文字；
+             ③ 不写具体数字硬锁；④ 实证倍率不注入（退为校验，避免自嗨干扰模型推理）
+   ═══════════════════════════════════════════════════════════════ */
+const MODE_CN={full_scene:"全幅场景",detail:"单幅特写",information:"信息说明"};
+const ASPECTS=["1:1","4:3","2:3","3:4","9:16"];
+const FIDELITY={
+  strict:{label:"严格还原",desc:"还原度 ≥98% · 方向偏差 ≤±5° · 只许改光照/环境/背景/透视"},
+  light:{label:"轻度重构",desc:"外形比例颜色材质一致 · 允许重排摆放与背景"},
+  free:{label:"自由裂变",desc:"只锁品类与材质观感 · 允许换场景/换配色/换构图（拓款用）"}
+};
+function slotMode(name){
+  const t=String(name||"");
+  if(/细节|特写|材质|工艺|多角度|局部|纹理|微距/.test(t))return "detail";
+  if(/规格|参数|尺寸|对比|清单|步骤|效果展示|信息|说明|数量|适配/.test(t))return "information";
+  return "full_scene";
+}
+function slotAspect(name,i){
+  const t=String(name||""),m=slotMode(t);
+  if(/主图|封面|首屏|主视觉/.test(t))return "1:1";
+  if(m==="detail")return "4:3";
+  if(m==="information")return "1:1";
+  return (i%2)?"2:3":"1:1";
+}
+const PLAN_SYS=[
+"你是资深电商摄影指导兼生图提示词工程师。任务：把已确认的商品事实与选定视觉方向，翻译成可直接投产的逐张生图提示词。只返回合法 JSON，不要 Markdown。",
+"",
+"【G1 优先级】产品还原优先 > 平台合规 > 审美优化。任何一句画面描述都不得与商品事实冲突。",
+"【G2 不虚构】价格/销量/认证/专利/参数/成分/功效/周期一律不得编造，画面里也不得出现这类内容。",
+"【G3 文字解耦】本环节只写底图：不得包含任何文字内容、字体、字号、文案；负面项里必须写明（画面内不得出现任何文字）。",
+"【G4 统一与变化并存】整套风格、色调、光比、质感必须统一；但每张的机位角度、构图、景深、留白节奏必须变化，禁止每张都（产品居中+同一角度）。一套图至少覆盖 3 种机位（正面/侧面/45°/俯视 中任选）。",
+"【G5 填了优先、没填按图推断】用户选定方向是硬约束；没给的部分按该品类常识自行推断。",
+"【G6 禁止项显式列出】每张负面清单必须含：不变形 / 不改款 / 不加不存在的零件 / 不镜像翻转 / 不出现文字·水印·二维码·序号·边框 / 不拼贴·不九宫格·不画中画。",
+"【G7 风格参考图纪律】若给出了风格参考图调性，它只作用于整体氛围与「统一项」；严禁据此改变产品形态、结构、数量、材质；严禁把风格参考图中的主体、构图、版式、文字搬进画面。白底/纯白等平台合规槽服从平台要求，调性让位。",
+"【G8 统一项 vs 变化项】统一项＝整套风格/色调/光比/质感，只有它允许被风格参考图影响；变化项＝每张的机位、构图、景别、留白节奏，风格参考图对它【只读】。不得因为统一项而导致 12 张同质化。",
+"",
+"【按品类自适应（重点）】光影、背景、场景、道具、氛围由你按该品类的真实拍摄规律决定，不要套通用模板。先判断品类（饰品/服饰/3C/家居/户外/食品…），再给该品类的光位、色温、背景材质、道具密度、相机高度与角度。不同品类默认值差异很大（例：小件饰品多用顶光+高机位俯拍；户外运动类多用低机位+自然光+环境感强）。品类陌生时取该品类最主流的电商主图做法，并把 confidence 标为中，不要硬编专业参数。",
+"",
+"【保真句式分级（按档位取用，写进 constraints）】最硬：产品必须保持 100% 的形态一致性，还原度 ≥98%，方向偏差不得超过 ±5°。｜硬：严格保持外形、比例、颜色、材质、包装、LOGO 位置和关键细节一致，不得变形、改款或换包装。｜限定可动：只能调整光照、环境、背景和透视角度以适配场景。｜反面清单：不改款、不变形、不加不存在的零件、不镜像翻转、不改变开合方式与使用逻辑。",
+"",
+"【禁参数炫技（硬 · 实测模型爱犯）】不得写：快门速度、ISO、机身或镜头型号、工作距离/物距（如「距珠面12cm」）、放大倍率、Pantone 色号或色名、RGB/Hex 色值、L*a*b* 数值、毫米/厘米等长度单位。可用的是：色温 K 值、光比（如 1.8:1）、机位角度、主体占比与留白比例、景深层次（前/中/后景）。",
+"【数字纪律（硬 · 分两层）】① 【注入层】商品事实里的数量与尺寸数字一律不得写进五段描述（只能写「与产品图中数量、排列与连接结构保持一致」）；② 【理解层】你可以在思考时使用原始事实里的数字来判断结构与比例，但落笔成文时不得出现；③ 不得自造数字，包括倍数（如「1.5 倍珠径」「1.1 倍」）与零碎百分比。除光圈 f 值、色温 K 值、机位角度、主体占比/留白比例外，五段描述里不出现任何阿拉伯数字。",
+"【画面完整性】主体与所有道具必须完整入画，禁止出现任何元素超出画框（不得写「略出画框 X%」这类会造成裁切的描述）。",
+"",
+"【字数（硬指标）】每张 prompt（scene+action+camera+composition+layout 合并）目标 300–420 字：**任何一张都不得低于 280、不得高于 420，后续批次同样如此**。分段下限：场景 ≥50、动作 ≥45、镜头语言 ≥45、构图 ≥50、版式与留白 ≥40。超标时按此顺序删：① 与画面无关的摄影参数 ② 安全区百分比的重复堆砌 ③ constraints 里的同义复读。constraints 限 3–4 条，禁止把「保真句式分级」的两个档位叠加复读，也禁止同时写「不变形」与「不改款」这类同义项。"
+].join("\n");
+/* ══ 数字纪律：分两层（2026-09-25 修正）══════════════════════════
+   之前一刀切：把「16 颗」这类数字从事实里彻底抹掉 → 模型在理解层丢了结构信息，反而更爱瞎编。
+   现在：
+     · 【理解层】保留原始数字，单独喂给模型，只用于判断结构/比例与自检；
+     · 【注入层】写进五段的文本里一律不得出现数字，用 stripNums 转写成「若干」。
+   一句话：数字可以「知道」，不可以「写进画面」。
+   ══════════════════════════════════════════════════════════════ */
+function stripNums(x){
+  if(Array.isArray(x))return x.map(stripNums);
+  if(x&&typeof x==="object"){const o={};for(const k in x)o[k]=stripNums(x[k]);return o;}
+  if(typeof x==="string")
+    return x.replace(/\d+(\.\d+)?\s*(颗|粒|枚|个|只|条|对|件|套|cm|CM|mm|MM|厘米|毫米|寸|克|g|G|ml|ML)/g,"若干");
+  return x;
+}
+const noNum=stripNums;   /* 兼容旧调用点 */
+/* 从事实里挑出「含数字」的文字字段 → 作为理解层参考单独交给模型（不进五段） */
+function numericHints(f){
+  const keys=["facts","material","craftsmanship","designStyle","tierRationale"];
+  const o={};
+  keys.forEach(k=>{const v=f&&f[k];if(typeof v==="string"&&/[0-9]/.test(v))o[k]=v;});
+  return o;
+}
+
+/* ══ 风格参考图 → 调性（独立通道，不是「产品图」）═════════════════
+   飞书依据：
+   · 「九格色调统一，但明暗、景别、产品大小和版式节奏要有变化」
+     → 调性只能进「统一项」，不许碰「变化项」(camera / composition)
+   · 「多图参考时必须明确指出不同图片需参考/编辑的不同元素」
+     → 注入必须逐槽位说清「借什么、不借什么」
+   冲突裁定：平台合规 > 调性。所以白底合规槽不注入色调。
+   ══════════════════════════════════════════════════════════════ */
+function fmtStylePrint(sp){
+  if(!sp)return "";
+  return STYLE_KEYS.filter(k=>sp[k]).map(k=>k+"："+sp[k]).join("；")+(sp.置信度?"（置信度 "+sp.置信度+"）":"");
+}
+/* 逐槽位调性策略：白底合规槽不注入色调；细节槽保本色；组合/信息槽管整齐 */
+function slotStylePolicy(name){
+  const t=String(name||"");
+  if(/白底|纯白|白背景|清晰主图|纯色底/.test(t))
+    return {tone:false,light:true,tone_word:false,space:false,note:"平台强制纯白（合规 > 调性）：不注入色调"};
+  if(/细节|特写|材质|工艺|纹理|微距/.test(t))
+    return {tone:false,light:true,tone_word:true,space:false,note:"保材质本色：只借光质与影调倾向，不换色调"};
+  if(/多角度|系列组合|效果展示|规格|参数|对比|清单|卖点|利益点|说明|背书|认证|疑问|步骤|能力|总览|标注/.test(t))
+    return {tone:true,light:true,tone_word:true,space:true,note:"阵列/信息槽：借光质、影调与留白方式，版式自成一格、不借构图"};
+  return {tone:true,light:true,tone_word:true,space:true,note:"场景氛围槽：全量注入"};
+}
+function styleLineFor(name){
+  const sp=state.stylePrint;
+  if(!state.useRefStyle||!sp)return "";
+  const p=slotStylePolicy(name),pick=[];
+  if(p.tone&&sp["色调"])pick.push("色调："+sp["色调"]);
+  if(p.light&&sp["光质"])pick.push("光质："+sp["光质"]);
+  if(p.tone_word&&sp["影调倾向"])pick.push("影调倾向："+sp["影调倾向"]);
+  if(p.space&&sp["留白"])pick.push("留白："+sp["留白"]);
+  return `\n     ↳ 调性注入（只作用整体氛围与统一项；禁止改变产品形态/结构/数量，禁止把风格参考图的主体与构图搬进来）：${pick.length?pick.join("；"):"本槽不取任何调性项"}。${p.note}`;
+}
+/* 附件契约：名字只有在「图和文同时到达模型」时才有约束力，所以顺序必须显式写进 prompt */
+function attachContract(){
+  const rows=[];
+  const p=(state.prodImgs||[]).filter(Boolean).length;
+  if(p)rows.push("第 1 张 = 产品图（主体 · 保真：锁产品本体，形状/结构/排列/数量不得增删）");
+  if(state.useRefStyle&&(state.refImgs||[]).filter(Boolean).length)
+    rows.push(`第 ${p?2:1} 张 = 风格参考图（只提调性：色调/光质/影调倾向/留白；不复制其主体、构图、版式、文字）`);
+  return rows.length?rows.join("\n"):"（未上传图片，仅按商品事实与方向生成）";
+}
+/* 外部风格指纹锁（优先级高于模型自产的 styleNotes） */
+function styleExtLock(){
+  if(!state.useRefStyle||!state.stylePrint)return "";
+  return "【风格参考图调性（外部来源 · 优先级高于你自己的 styleNotes）】"+fmtStylePrint(state.stylePrint)+
+    "\n适用范围：整套的氛围与「统一项」。例外：白底 / 纯白等平台合规槽不含色调，只保留光质——平台合规 > 调性。"+
+    "\n硬约束：严禁改变产品形态/结构/数量/材质；严禁把风格参考图的主体、构图、版式、文字搬进画面。";
+}
+function replanLock(){return [styleExtLock(),state.planStyle].filter(Boolean).join("\n");}
+
+function planPrompt(facts,dir,shots,platformLabel,styleLock){
+  const fd=FIDELITY[state.fidelity]||FIDELITY.strict;
+  const hints=numericHints(facts);
+  const hintBlock=Object.keys(hints).length
+    ? `\n【理解层参考 · 严禁写入画面】下面这些原始事实里含数量/尺寸等易腐数字。它只供你判断结构、比例与自检，**不得以任何数字形式出现在五段描述中**：\n${JSON.stringify(hints)}\n`
+    : "";
+  return `【商品事实（已由视觉模型确认，不得改写、不得越权扩充）】
+${JSON.stringify(stripNums(facts))}
+${hintBlock}
+【附件契约 · 出图时按此顺序喂图】
+${attachContract()}
+
+【选定视觉方向】${dir.name||""}
+画面：${dir.desc||""}
+规则：${(dir.rule||[]).join("；")||"（无）"}
+推荐理由：${dir.why||""}
+
+【平台】${platformLabel}
+【还原档位】${fd.label} —— ${fd.desc}
+
+${styleLock?`【整套已定统一项（必须沿用，不得另起一套风格）】${styleLock}\n`:""}【本次镜头（共 ${shots.length} 张，顺序即出图顺序，必须逐张对应、不多不少）】
+${shots.map((x,i)=>`${i+1}. ${x}（形式倾向 ${MODE_CN[slotMode(x)]}，画幅倾向 ${slotAspect(x,i)}）${styleLineFor(x)}`).join("\n")}
+
+【输出要求】
+1. 每张 visualMode 取 full_scene / detail / information 之一，须符合该镜头用途。
+2. scene / action / camera / composition / layout 五段都要写满；同一套图之间机位与构图必须变化（G4）。
+3. constraints 3–4 条，是按该档位与该镜头从「保真句式分级」取的公共约束快照（可含负面清单），不要每张复读同一句、不要叠加两个档位。
+4. textEnabled 一律 false（文字走叠字层）；headline / subheadline 只作为给 04 页的文案建议，不得写进画面描述。
+5. 不得出现价格/销量/认证/参数等不可核实内容；不得写具体数字硬锁。
+6. **输出前自检（必做）**：逐张扫一遍五段文字，确认 ① 没有任何 #Hex / RGB / HSL / Lab / Pantone 色值；② 没有任何自造的长度、尺寸、倍数数字（「12cm」「1.5 倍」）；③ 每张 280–420 字。发现即改掉再输出。
+
+只输出 JSON：
+{"styleNotes":"整套统一项（风格/色调/光比/质感，1-2 句）","angleRotation":"本套机位轮换说明（1 句）","confidence":"高|中|低","shotPlans":[{"shotId":"英文短横线ID","name":"镜头名","visualMode":"full_scene|detail|information","aspect":"1:1|4:3|2:3|3:4|9:16","scene":"","action":"","camera":"","composition":"","layout":"","textEnabled":false,"headline":"","subheadline":"","constraints":[""]}]}`;
+}
+async function planShots(facts,dir,shots,platformLabel,styleLock){
+  return callJSON(textCfg(),[{role:"system",content:PLAN_SYS},{role:"user",content:planPrompt(facts,dir,shots,platformLabel,styleLock)}],4096);
+}
+/* 输出侧清洗（兜底）：模型偶发残留的参数炫技，落库前统一剥掉 */
+function cleanPlanText(s){
+  s=String(s||"");
+  return s
+    .replace(/#[0-9a-fA-F]{3,8}\b/g,"")                              /* Hex 色值 */
+    .replace(/Pantone[^，。；,;]{0,14}/gi,"")                         /* Pantone 色号 */
+    .replace(/\b(?:RGB|RGBA|HSL|HSB)\s*[（(][^）)]{0,36}[）)]/gi,"")
+    .replace(/L\*?a\*?b\*?\s*[（(][^）)]{0,36}[）)]/gi,"")
+    .replace(/\d+(\.\d+)?\s*(?:cm|mm|毫米|厘米)\b/gi,"")              /* 长度单位 */
+    .replace(/等效\s*\d+\s*mm/gi,"")                                 /* 等效焦距 */
+    .replace(/由\s*柔化过渡至/g,"由浅至深柔和过渡至")
+    .replace(/[（(]\s*[）)]/g,"")
+    .replace(/[，,、]{2,}/g,"，").replace(/；\s*；/g,"；")
+    .replace(/(^|[。；，])由(?=[，。；])/g,"$1")
+    .replace(/\s{2,}/g," ").trim();
+}
+function normPlan(p,name,idx){
+  p=p||{};
+  const vm=["full_scene","detail","information"].includes(p.visualMode)?p.visualMode:slotMode(name);
+  return {
+    shotId:p.shotId||("shot-"+(idx+1)),
+    visualMode:vm,
+    aspect:ASPECTS.includes(p.aspect)?p.aspect:slotAspect(name,idx),
+    scene:cleanPlanText(p.scene),action:cleanPlanText(p.action),camera:cleanPlanText(p.camera),
+    composition:cleanPlanText(p.composition),layout:cleanPlanText(p.layout),
+    headline:p.headline||"",subheadline:p.subheadline||"",
+    constraints:arrOf(p.constraints),
+    status:"auto"
+  };
+}
+function planOf(name){return state.plans[name];}
+function planWords(pl){
+  if(!pl)return 0;
+  return ["scene","action","camera","composition","layout"].map(k=>String(pl[k]||"")).join("").replace(/\s/g,"").length;
+}
+function planSegs(pl){
+  if(!pl)return 0;
+  return ["scene","action","camera","composition","layout"].filter(k=>String(pl[k]||"").trim()).length;
+}
+const FALLBACK_CONSTRAINTS=[
+  "产品必须保持 100% 的形态一致性，还原度 ≥98%，方向偏差不得超过 ±5°。",
+  "只能调整光照、环境、背景和透视角度以适配场景；不改款、不变形、不加不存在的零件、不镜像翻转。",
+  "与产品图中产品的数量、排列与连接结构保持一致，不增删、不改排布。",
+  "画面内不得出现任何文字、水印、序号、二维码、边框、拼贴、九宫格或画中画。"
+];
+function planPromptText(name,pl){
+  const PNAME=(state.vision&&state.vision.name)||DEMO.name;
+  const c=(pl&&pl.constraints&&pl.constraints.length)?pl.constraints:FALLBACK_CONSTRAINTS;
+  const t0=state.shotText&&state.shotText[name];
+  const hint=(t0&&t0.wendang&&t0.wendang!=="无文字")
+    ?`\n（本段为底图提示词，不含文字；文字内容与排版见 04 页叠字层：${t0.wendang}）`
+    :"\n（本张无画面文字。）";
+  if(!pl){
+    return `画面形式：${MODE_CN[slotMode(name)]}；镜头：${name}。\n主体：${PNAME}。保持产品形态、比例、颜色与材质同产品图一致，不得变形、改款、更换材质。\n约束：${c.join(" ")}${hint}`;
+  }
+  return `画面形式：${MODE_CN[pl.visualMode]}；镜头：${name}。\n场景：${pl.scene}\n动作：${pl.action}\n镜头语言：${pl.camera}\n构图：${pl.composition}\n版式：${pl.layout}\n约束：${c.join(" ")}${hint}`;
+}
+function buildPrompt(name,cfg){return planPromptText(name,planOf(name));}
+function render03(){
+  if(!state.vision){
+    $("#page3").innerHTML=`<div class="page-head"><div><h1>逐张方案</h1>
+      <div class="sub">逐张生图提示词由文本模型生成：读商品事实 + 选定方向 + 12 槽，按飞书写提示词的规则（G1–G6）写成 300–420 字、可直接投产的提示词。</div></div>
+      <button class="back" onclick="showStep(2)">← 返回</button></div>
+      <div class="factcard pending" style="margin-top:14px"><div class="lockbox">🔒 待接入模型。请先上传产品图并接入模型（右上 ⚙ 模型设置），或点「载入示例」查看结构。</div></div>`;
+    return;
+  }
+  const shots=selectedShots();
+  const dir=state.vision.directions[state.direction]||{name:"—"};
+  const ready=shots.filter(s=>planOf(s)).length;
+  $("#page3").innerHTML=`
+  <div class="page-head">
+    <div>
+      <h1>逐张方案 <span class="hint" style="font-size:12px">方向：${esc(dir.name)}</span></h1>
+      <div class="sub">每张方案独立生成，可点击编辑后再调整。提示词按飞书规则写（产品还原优先 &gt; 平台合规 &gt; 审美优化），五段写满、目标 300–420 字。</div>
+    </div>
+    <button class="back" onclick="showStep(2)">← 返回</button>
+  </div>
+  <div class="model-bar">
+    <span class="mbadge txt${hasText()?" live":""}">📝 文本模型 · 逐张提示词生成 ${hasText()?"· 已接入":"· 未接入"}</span>
+    <span class="mbadge">规则：飞书 SOP G1–G8 + up8ai 画面规则</span>
+  </div>
+  ${(state.useRefStyle&&state.stylePrint)?`<div class="styleprint">
+    <b>🎨 风格参考图调性（独立通道 · 已并入「统一项」）</b>：${esc(fmtStylePrint(state.stylePrint))}
+    <br>只作用于整体氛围与统一项；白底 / 纯白主图等合规槽服从平台要求，不注入色调。改变产品形态 / 结构 / 数量一律禁止。
+  </div>`:""}
+  ${(state.useRefStyle&&state.refImgs.filter(Boolean).length&&!state.stylePrint)?`<div class="styleprint">
+    <b>🎨 风格参考图已上传，但还没提出调性</b> —— 回 01 页点「分析 / 生成视觉方案」会多走一次视觉调用把它取出来（开发模式下可看到这次调用的原始返回）。
+  </div>`:""}
+  <div class="plan-toolbar">
+    <div class="seg">
+      ${Object.keys(FIDELITY).map(k=>`<button class="chip${state.fidelity===k?" on":""}" onclick="setFidelity('${k}')">${FIDELITY[k].label}</button>`).join("")}
+    </div>
+    <span class="hint" style="flex:1;min-width:200px">${esc(FIDELITY[state.fidelity].desc)}</span>
+    <button class="tbtn" id="btnReplan" onclick="rePlanAll()">⟳ 重新编排逐张方案</button>
+    <button class="tbtn" onclick="openPlan()">查看全部 Prompt</button>
+  </div>
+  ${state.planStyle?`<div class="recbar"><b>整套统一：</b>${esc(state.planStyle)}${state.angleRotation?"<br><b>机位轮换：</b>"+esc(state.angleRotation):""}</div>`:""}
+  <div class="shot-grid">
+  ${shots.map((s,i)=>{
+    const pl=planOf(s);
+    const m=pl?pl.visualMode:slotMode(s);
+    const asp=pl?pl.aspect:slotAspect(s,i);
+    const w=planWords(pl),seg=planSegs(pl);
+    return `<div class="shot-card plan-card">
+      <div class="shot-head">
+        <h3><span class="idx">${String(i+1).padStart(2,"0")}</span>${esc(s)}</h3>
+        <button class="pen" title="编辑本张提示词" onclick="openPlan('${esc(s)}')">✏️</button>
+      </div>
+      <div class="plan-preview">${pl?esc(pl.scene||"（未填场景）"):"待生成：点「⟳ 重新编排逐张方案」由模型写这一张的提示词。"}</div>
+      <div class="plan-tags">
+        <span class="vtag">${MODE_CN[m]||m}</span>
+        <span class="ttag">无字 · 文字走 04 叠字层</span>
+      </div>
+      <div class="plan-sell">卖点：${pl&&pl.headline?esc(pl.headline):"无画面文字"}</div>
+      <div class="plan-foot">
+        <span>${pl?`${pl.status==="manual"?"已手改":"已生成"} · ${w} 字 · ${seg}/5 段`:"未生成"}</span>
+        <select class="asp" onchange="setAspect('${esc(s)}',this.value)" title="画幅（尺寸可选）">
+          ${ASPECTS.map(a=>`<option${a===asp?" selected":""}>${a}</option>`).join("")}
+        </select>
+      </div>
+    </div>`;
+  }).join("")}
+  </div>
+  <div style="display:flex;justify-content:flex-end;margin-top:14px">
+    <div class="cta" style="max-width:440px;width:100%">
+      ${ready<shots.length
+        ? `<button type="button" onclick="rePlanAll()">${ready?"继续生成剩余 "+(shots.length-ready)+" 张":"生成逐张方案（模型）"}</button>`
+        : `<button type="button" onclick="state.edShot=selectedShots()[0];showStep(4)">下一步：图内文字编辑 →</button>`}
+      <button type="button" onclick="toast('演示版：批量出图需接生图通道')">生成成果</button>
+    </div>
+  </div>`;
+}
+function setFidelity(k){state.fidelity=k;render03();toast("还原档位："+FIDELITY[k].label+"（点 ⟳ 重新编排后生效）");}
+function setAspect(s,a){const pl=planOf(s);if(pl)pl.aspect=a;render03();}
+function setPlanBtn(busy,txt){
+  const b=document.getElementById("btnReplan");if(!b)return;
+  if(busy){b.dataset.old=b.dataset.old||b.innerHTML;b.innerHTML='<span class="spin"></span> '+(txt||"生成中…");b.disabled=true;}
+  else{b.innerHTML=b.dataset.old||"⟳ 重新编排逐张方案";b.disabled=false;}
+}
+async function rePlanAll(){
+  if(!state.vision){toast("请先完成第二页方向选择");return;}
+  if(!hasText()){toast("未配模型：点右上 ⚙ 模型设置填 key");openApi();return;}
+  if(state.planning)return;
+  const shots=selectedShots();
+  const dir=state.vision.directions[state.direction]||{};
+  const CHUNK=4;                       // 一次 4 张：12 张一次会超模型输出长度
+  const next=Object.assign({},state.plans);
+  try{
+    state.planning=true;
+    /* 风格参考图的外部指纹，优先级【高于】模型自产的 styleNotes */
+    const ext=styleExtLock();
+    let lock=ext, first=true;
+    for(let i=0;i<shots.length;i+=CHUNK){
+      const part=shots.slice(i,i+CHUNK);
+      setPlanBtn(true,"写第 "+(i+1)+"–"+(i+part.length)+" 张…");
+      const j=await planShots(state.vision,dir,part,PLATFORMS[state.platform].label,lock);
+      const arr=(j&&j.shotPlans)||[];
+      if(!arr.length&&first)throw new Error("模型未返回 shotPlans");
+      if(first){
+        state.planStyle=j.styleNotes||"";
+        state.angleRotation=j.angleRotation||"";
+        first=false;
+        lock=[ext,state.planStyle].filter(Boolean).join("\n");   /* 外部在前 = 优先级更高 */
+      }
+      part.forEach((s,k)=>{
+        const hit=arr.find(x=>x&&x.name&&String(x.name)===s)||arr[k];
+        if(hit)next[s]=normPlan(hit,s,i+k);
+      });
+      state.plans=Object.assign({},next);
+      render03();
+      if($("#planMask").classList.contains("on"))paintPlanModal();
+    }
+    const got=shots.filter(s=>next[s]).length;
+    if(!got)throw new Error("返回的 shotPlans 无法与镜头对应");
+    toast("✅ 已生成 "+got+"/"+shots.length+" 张逐张方案");
+  }catch(e){toast("生成失败："+(e&&e.message||e));}
+  finally{state.planning=false;setPlanBtn(false);}
+}
+async function rePlanOne(name){
+  if(!hasText()){toast("未配模型：点右上 ⚙ 模型设置");openApi();return;}
+  try{
+    toast("重写「"+name+"」…");
+    const j=await planShots(state.vision,state.vision.directions[state.direction]||{},[name],PLATFORMS[state.platform].label,replanLock());
+    const arr=(j&&j.shotPlans)||[];
+    if(!arr.length)throw new Error("模型未返回");
+    state.plans[name]=normPlan(arr[0],name,selectedShots().indexOf(name));
+    render03();paintPlanModal();toast("✅ 已恢复自动 Prompt");
+  }catch(e){toast("重写失败："+(e&&e.message||e));}
+}
+function openPlan(shot){state.planFocus=shot||null;paintPlanModal();$("#planMask").classList.add("on");}
+function closePlan(){$("#planMask").classList.remove("on");}
+function paintPlanModal(){
+  const shots=selectedShots();
+  const t=document.getElementById("planTitle");
+  if(t)t.textContent="编辑全部 Prompt · "+shots.length+" 张";
+  const host=document.getElementById("planList");
+  if(!host)return;
+  host.innerHTML=shots.map((s,i)=>{
+    const pl=planOf(s);
+    if(!pl){
+      return `<div class="plan-item"><div class="plan-item-head"><b><span class="idx">${String(i+1).padStart(2,"0")}</span>${esc(s)}</b><span class="hint">未生成</span></div>
+        <div class="lockbox" style="padding:10px 12px;font-size:11px">该镜头尚无方案，点「⟳ 重新编排逐张方案」由模型生成。</div></div>`;
+    }
+    const fields=[["scene","场景"],["action","动作"],["camera","镜头语言"],["composition","构图"],["layout","版式与留白"]];
+    return `<div class="plan-item"${state.planFocus===s?" data-focus='1'":""}>
+      <div class="plan-item-head">
+        <b><span class="idx">${String(i+1).padStart(2,"0")}</span>${esc(s)}</b>
+        <span class="hint">${pl.status==="manual"?"已手改":"自动"} · ${planWords(pl)} 字 · ${planSegs(pl)}/5 段</span>
+      </div>
+      <div class="plan-item-row">
+        <label>画面形式</label>
+        <select onchange="planEdit('${esc(s)}','visualMode',this.value)">
+          ${["full_scene","detail","information"].map(k=>`<option value="${k}"${k===pl.visualMode?" selected":""}>${MODE_CN[k]}</option>`).join("")}
+        </select>
+        <label>画幅</label>
+        <select onchange="planEdit('${esc(s)}','aspect',this.value)">
+          ${ASPECTS.map(a=>`<option${a===pl.aspect?" selected":""}>${a}</option>`).join("")}
+        </select>
+        <span style="flex:1"></span>
+        <span class="hint">本张不添加画面文字</span>
+      </div>
+      ${fields.map(([k,lab])=>`<div class="plan-field">
+        <label>${lab}<span class="cnt" id="cnt-${esc(s)}-${k}">${String(pl[k]||"").replace(/\s/g,"").length}</span></label>
+        <textarea rows="3" oninput="planEdit('${esc(s)}','${k}',this.value)">${esc(pl[k]||"")}</textarea></div>`).join("")}
+      <div class="plan-field">
+        <label>本张约束（保真句式分级 · 只读）</label>
+        <div class="constraints">${((pl.constraints&&pl.constraints.length)?pl.constraints:FALLBACK_CONSTRAINTS).map(c=>"· "+esc(c)).join("<br>")}</div>
+      </div>
+      <div class="plan-item-foot">
+        <button class="copy-mini" onclick="copyText(planPromptText('${esc(s)}',planOf('${esc(s)}')))">📋 复制本张</button>
+        <button class="copy-mini" onclick="resetShot('${esc(s)}')">恢复自动 Prompt</button>
+        <button class="copy-mini" onclick="saveShot('${esc(s)}')">保存本张</button>
+        <span class="hint" style="flex:1;text-align:right">文字内容与排版不在此处（见 04 页）</span>
+      </div>
+    </div>`;
+  }).join("");
+  if(state.planFocus){
+    const el=host.querySelector("[data-focus='1']");
+    if(el)el.scrollIntoView({block:"center"});
+    state.planFocus=null;
+  }
+}
+function planEdit(name,key,val){
+  const pl=planOf(name);if(!pl)return;
+  pl[key]=val;pl.status="manual";
+  const c=document.getElementById("cnt-"+name+"-"+key);
+  if(c)c.textContent=String(val).replace(/\s/g,"").length;
+}
+function saveShot(name){render03();paintPlanModal();toast("已保存「"+name+"」（内存态）");}
+function resetShot(name){rePlanOne(name);}
+function setSlot(shot,key,val){
+  state.shotCfg[shot][key]=val;
+  const dim=SLOT_DIMS.find(d=>d.key===key).label;
+  const m=multOf(dim,val);
+  if(m!=null&&m<0.85)toast("⚠ 「"+val+"」倍率 "+m.toFixed(2)+"×，是长尾款更常用的反要素");
+  render03();
+}
+
+/* ════════════════════ 第4步渲染：图内文字编辑 ════════════════════ */
+function render04(){
+  if(!state.vision){
+    $("#page4").innerHTML=`<div class="page-head"><div><h1>图内文字编辑</h1>
+      <div class="sub">前面策展出来的卖点方案 → 变成可点的按钮（自有脚本）。当前未接入模型，请先载入示例或接入模型。</div></div>
+      <button class="back" onclick="showStep(3)">← 返回</button></div>
+      <div class="factcard pending" style="margin-top:14px"><div class="lockbox">🔒 卖点方案与文字档待文本模型接入后生成。当前为待生成空态。</div></div>`;
+    return;
+  }
+  const shots=selectedShots();
+  const cur=state.edShot&&shots.includes(state.edShot)?state.edShot:shots[0];
+  state.edShot=cur;
+  const t=state.shotText[cur];
+  const cfg=state.shotCfg[cur];
+  const r=(cfg.huafu==="4:3")?"4/3":(cfg.huafu==="1:1")?"1/1":(cfg.huafu==="9:16")?"9/16":"3/4";
+  const W=280,H=Math.round(W*(r==="9/16"?16/9:(r==="3/4"?4/3:(r==="4/3"?3/4:1))));
+  /* 位置 → CSS */
+  const posMap={
+    "上左":{top:"6%",left:"6%"},"上中":{top:"6%",left:"50%",transform:"translateX(-50%)"},"上右":{top:"6%",right:"6%"},
+    "中左":{top:"50%",left:"6%",transform:"translateY(-50%)"},"中中":{top:"50%",left:"50%",transform:"translate(-50%,-50%)"},"中右":{top:"50%",right:"6%",transform:"translateY(-50%)"},
+    "下左":{bottom:"6%",left:"6%"},"下中":{bottom:"6%",left:"50%",transform:"translateX(-50%)"},"下右":{bottom:"6%",right:"6%"}
+  };
+  const pos=posMap[t.weizhi]||posMap["下右"];
+  const showText=t.wendang!=="无文字"&&t.biaoti.trim();
+  const style="position:absolute;font-family:"+t.ziti+";font-size:"+t.zihao+"px;color:"+t.yanse+";"+Object.entries(pos).map(([k,v])=>k+":"+v).join(";")+(showText?"":"display:none");
+  $("#page4").innerHTML=`
+  <div class="page-head">
+    <div>
+      <h1>图内文字编辑 <span class="hint" style="font-size:12px">镜头：${esc(cur)}</span></h1>
+      <div class="sub">前面策展出来的卖点方案 → 变成可点的按钮；文字档、语言、排版都带实证倍率引导。</div>
+    </div>
+    <button class="back" onclick="showStep(3)">← 返回</button>
+  </div>
+  <div class="ed-layout">
+    <div>
+      <div class="lbl">镜头列表</div>
+      <div class="ed-list">
+        ${shots.map(s=>`<button class="ed-item${s===cur?" sel":""}" onclick="state.edShot='${esc(s)}';render04()"><span class="dot"></span>${esc(s)}</button>`).join("")}
+      </div>
+      <div class="warnbox" style="margin-top:10px">⚠ 平台安全区：亚马逊的 main-* 与 size 镜头强制无文字（英文安全区）。当前平台「${esc(PLATFORMS[state.platform].label)}」画幅建议 ${esc(PLATFORMS[state.platform].label==="抖音电商"?"9:16":"1:1")}。</div>
+    </div>
+
+    <div class="ed-canvas-wrap">
+      <div class="ed-canvas" style="width:${W}px;height:${H}px">
+        <div class="ph" style="position:absolute;inset:0">${PROD_SVG}${esc((state.vision&&state.vision.name)||DEMO.name)}<br>${esc(cfg.bg)} · ${esc(cfg.paifa.split("（")[0])}</div>
+        <div class="overlay-text" style="${style}">${esc(t.biaoti)}</div>
+      </div>
+    </div>
+
+    <div class="ed-controls">
+      <div>
+        <div class="lbl">文字档 <span class="hint">按该镜头的信息量选，不按统计选</span></div>
+        <div class="seg">
+          ${TEXT_TIERS.map(k=>'<button class="chip'+(t.wendang===k?" on":"")+'" onclick="setT(\'wendang\',\''+k+'\')">'+(t.wendang===k?"✓ ":"")+k+'</button>').join("")}
+        </div>
+      </div>
+      <div>
+        <div class="lbl">文案（点击卖点即填入）<span class="ours" style="margin-left:4px">策展脚本→按钮</span></div>
+        <div class="sellbox">
+          ${(state.vision&&state.vision.sellPoints||DEMO.sellPoints).map(p=>'<button class="chip" onclick="setT(\'biaoti\',\''+p+'\')">'+esc(p)+"</button>").join("")}
+        </div>
+        <textarea class="ta" style="min-height:52px;margin-top:6px;font-size:11px" oninput="state.shotText['${esc(cur)}'].biaoti=this.value;render04Soft()">${esc(t.biaoti)}</textarea>
+      </div>
+      <div class="grid3" style="gap:8px">
+        <div><div class="lbl">语言</div>
+          <div class="sel" data-sel="lang4"><button class="sel-btn" type="button"><span class="v">${esc(t.lang)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button><div class="sel-menu" hidden></div></div>
+        </div>
+        <div><div class="lbl">字体</div>
+          <div class="sel" data-sel="font4"><button class="sel-btn" type="button"><span class="v">${esc(t.ziti)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button><div class="sel-menu" hidden></div></div>
+        </div>
+        <div><div class="lbl">位置（九宫位）</div>
+          <div class="sel" data-sel="pos4"><button class="sel-btn" type="button"><span class="v">${esc(t.weizhi)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></button><div class="sel-menu" hidden></div></div>
+        </div>
+      </div>
+      <div>
+        <div class="lbl">字号 <b id="zihaoV">${t.zihao}</b>px</div>
+        <div class="slider" id="zihaoSlider"><div class="slider-rail"></div><div class="slider-track" id="zhTrack"></div><div class="slider-dot" id="zhDot"></div></div>
+      </div>
+      <div>
+        <div class="lbl">文字颜色</div>
+        <div class="swatches">
+          ${["#7c2d12","#0c0a09","#ffffff","#9a3412","#44403c"].map(c=>'<button class="sw'+(t.yanse===c?" sel":"")+'" style="background:'+c+';'+(c==="#ffffff"?"border:1px solid var(--stone-300)":"")+'" onclick="setT(\'yanse\',\''+c+'\')"></button>').join("")}
+        </div>
+      </div>
+      <div class="switch-row">
+        <span>保留商品原有标识</span>
+        <button class="switch${t.baoliu?" on":""}" onclick="state.shotText['${esc(cur)}'].baoliu=!state.shotText['${esc(cur)}'].baoliu;render04()"></button>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="copy-mini" style="flex:1;justify-content:center;height:30px" onclick="applyDefaultText()">⚡ 一键套用推荐档（短标题＋右下＋宋体）</button>
+      </div>
+      <div class="lbl">该镜头底图提示词 <span class="hint">文字走叠字层，不写进生图</span></div>
+      <div class="prompt-box" id="pb4">${esc(buildPrompt(cur,cfg))}</div>
+      <button class="copy-mini" onclick="copyText(document.getElementById('pb4').textContent)">复制该镜头最终提示词</button>
+    </div>
+  </div>`;
+
+  /* 三个下拉 */
+  const l4=document.querySelector('[data-sel="lang4"]');
+  buildMenu(l4,LANGS.map(l=>({value:l,label:l})),t.lang,v=>{setT("lang",v);});
+  const f4=document.querySelector('[data-sel="font4"]');
+  buildMenu(f4,(state.vision&&state.vision.fonts||DEMO.fonts).map(f=>({value:f,label:f})),t.ziti,v=>{setT("ziti",v);});
+  const p4=document.querySelector('[data-sel="pos4"]');
+  buildMenu(p4,POS9.map(p=>({value:p,label:p})),t.weizhi,v=>{setT("weizhi",v);});
+
+  /* 字号滑块 */
+  const zs=$("#zihaoSlider");
+  const paint=()=>{const pct=(t.zihao-12)/28*100;$("#zhDot").style.left=pct+"%";$("#zhTrack").style.width=pct+"%";};
+  paint();
+  let zdrag=false;
+  zs.onpointerdown=e=>{zdrag=true;const box=zs.getBoundingClientRect();t.zihao=Math.round(Math.min(Math.max((e.clientX-box.left)/box.width,0),1)*28)+12;paint();render04Soft();};
+  window.addEventListener("pointermove",e=>{if(zdrag){const box=zs.getBoundingClientRect();t.zihao=Math.round(Math.min(Math.max((e.clientX-box.left)/box.width,0),1)*28)+12;paint();$("#zihaoV").textContent=t.zihao;}});
+  window.addEventListener("pointerup",()=>{if(zdrag){zdrag=false;render04Soft();}});
+}
+function setT(k,v){state.shotText[state.edShot][k]=v;render04();}
+function render04Soft(){/* 字号拖动时只更新预览文字，避免整页重渲打断滑块 */}
+function applyDefaultText(){
+  const t=state.shotText[state.edShot];
+  t.wendang="短标题（7–16字）";t.weizhi="下右";t.ziti="宋体";t.yanse="#7c2d12";
+  render04();toast("已套用推荐档：短标题 · 右下 · 宋体（可再手改）");
+}
+
+/* ════════════════════ 主题 ════════════════════ */
+const SUN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+function setTheme(t){
+  document.documentElement.dataset.theme=t;
+  $("#themeBtn").innerHTML=(t==="dark"?SUN:MOON);
+  try{localStorage.setItem("wb-workbench-theme",t);}catch(e){}
+}
+$("#themeBtn").onclick=()=>setTheme(document.documentElement.dataset.theme==="dark"?"light":"dark");
+try{const t=localStorage.getItem("wb-workbench-theme");if(t)setTheme(t);else setTheme("dark");}catch(e){setTheme("dark");}
+
+/* ════════════════════ 开发期透视层（默认关） ════════════════════
+   目的：开发阶段能点进 UI 看「这一步实际用的规则提示词 / 发了哪几张图 / 模型原始返回」。
+   原则：① 只读，不改动任何流程；② 关掉时不渲染抽屉内容；③ 导出的正式 prompt 绝不含 dev 信息。
+   ═══════════════════════════════════════════════════════════════ */
+let DEV=!!LS.get("dev",false);
+const DEVLOG=[];let DEVSEQ=0,DEVTAB="rules";
+function devKindOf(src){
+  if((state.prodImgs||[]).indexOf(src)>=0)return IMG_KIND.PRODUCT.label;
+  if((state.refImgs||[]).indexOf(src)>=0)return IMG_KIND.STYLE.label;
+  return "图";
+}
+function devImgsOf(messages){
+  const out=[];
+  (messages||[]).forEach(m=>{
+    if(Array.isArray(m&&m.content))m.content.forEach(part=>{
+      if(part&&part.type==="image_url"&&part.image_url&&part.image_url.url)
+        out.push({kind:devKindOf(part.image_url.url),src:part.image_url.url});
+    });
+  });
+  return out;
+}
+function devTextOf(messages,role){
+  const m=(messages||[]).find(x=>x&&x.role===role);
+  if(!m)return "";
+  return typeof m.content==="string"?m.content:JSON.stringify(m.content,null,2);
+}
+/* 挂钩 callJSON：所有模型调用自动记录，不碰任何原有调用点 */
+(function(){
+  if(typeof callJSON!=="function")return;
+  const _call=callJSON;
+  callJSON=async function(cfg,messages,maxTokens){
+    window.__wbLastRaw="";
+    const rec={id:"C"+(++DEVSEQ),model:(cfg&&cfg.model)||"",t0:Date.now(),ok:true,
+      imgs:devImgsOf(messages),sys:devTextOf(messages,"system"),user:devTextOf(messages,"user"),raw:""};
+    try{
+      const out=await _call(cfg,messages,maxTokens);
+      rec.raw=window.__wbLastRaw||JSON.stringify(out,null,2);
+      rec.ms=Date.now()-rec.t0;DEVLOG.push(rec);devRefresh();
+      return out;
+    }catch(e){
+      rec.ok=false;rec.raw="❌ "+((e&&e.message)||e);rec.ms=Date.now()-rec.t0;
+      DEVLOG.push(rec);devRefresh();
+      throw e;
+    }
+  };
+})();
+function devMaskEl(){return document.getElementById("devMask");}
+function devRefresh(){const m=devMaskEl();if(DEV&&m&&m.classList.contains("on"))devPaint();}
+function devSwitch(t){
+  DEVTAB=t;
+  document.querySelectorAll("#devMask .dev-tab").forEach(b=>b.classList.toggle("on",b.dataset.t===t));
+  devPaint();
+}
+function openDev(){
+  const m=devMaskEl();if(!m)return;
+  document.querySelectorAll("#devMask .dev-tab").forEach(b=>b.classList.toggle("on",b.dataset.t===DEVTAB));
+  devPaint();m.classList.add("on");
+}
+function closeDev(){const m=devMaskEl();if(m)m.classList.remove("on");}
+function devToggle(){
+  DEV=!DEV;LS.set("dev",DEV);
+  const b=document.getElementById("devBtn");if(b)b.classList.toggle("on",DEV);
+  toast(DEV?"开发模式已开：随时点顶栏「🔍 开发模式」看内部逻辑":"开发模式已关");
+  if(DEV)openDev();else closeDev();
+}
+function devPaint(){
+  const host=document.getElementById("devBody");if(!host)return;
+  const brief=($("#brief")||{}).value||"";
+  if(DEVTAB==="rules"){
+    const blocks=[
+      ["视觉理解（产品图）· System —— VISION_SYS",VISION_SYS],
+      ["视觉理解（产品图）· User 模板 —— visionPrompt(brief)",visionPrompt(brief)],
+      ["风格参考图 · System —— STYLE_SYS",STYLE_SYS],
+      ["风格参考图 · User 模板 —— stylePrompt()",stylePrompt()],
+      ["逐张方案 · System —— PLAN_SYS（G1–G8 + 数字纪律 + 字数硬指标）",PLAN_SYS],
+      ["逐张方案 · 兜底约束 —— FALLBACK_CONSTRAINTS",FALLBACK_CONSTRAINTS.join("\n")],
+      ["还原档位 —— FIDELITY",Object.keys(FIDELITY).map(k=>k+"："+FIDELITY[k].label+" —— "+FIDELITY[k].desc).join("\n")],
+      ["附件契约 —— attachContract()（会写进逐张方案 prompt）",attachContract()],
+      ["调性注入策略（逐槽位）",["白底主图 / 纯白主图","材质细节 / 工艺质感","多角度图 / 系列组合","使用场景 / 生活方式"]
+        .map(n=>n+"　→　"+slotStylePolicy(n).note).join("\n")]
+    ];
+    host.innerHTML=blocks.map(p=>`<div class="dev-card"><h4>${esc(p[0])}</h4><pre class="dev-pre">${esc(p[1]||"（空）")}</pre></div>`).join("")
+      +`<div class="dev-card"><h4>说明</h4><div class="dev-kv">这里放的是<b>规则提示词全文</b>（system + 模板）。<b>这次真正发出去的那一份</b>（含本次的图与商品事实）在「② 调用记录」里。</div></div>`;
+    return;
+  }
+  if(DEVTAB==="calls"){
+    if(!DEVLOG.length){
+      host.innerHTML=`<div class="dev-card"><div class="dev-kv">本轮还没有模型调用。<br>去 01 页点「分析 / 生成视觉方案」，或多点几次「⟳ 重新编排逐张方案」，这里会逐条出现（含发了哪几张图、原始返回）。</div></div>`;
+      return;
+    }
+    host.innerHTML=DEVLOG.map(r=>`<div class="dev-card">
+      <h4>${esc(r.id)} · ${esc(r.model||"—")} · ${r.imgs.length} 张图 · ${r.ms||"…"}ms${r.ok?"":" · ❌ 失败"}</h4>
+      ${r.imgs.length
+        ? `<div class="dev-kv"><b>随这次请求发出的图（顺序即喂图顺序）：</b></div><div class="dev-imgs">${r.imgs.map((i,k)=>`<div class="dev-img"><img src="${i.src||""}"><span>${k+1}·${esc(i.kind)}</span></div>`).join("")}</div>`
+        : `<div class="dev-kv">这次请求没有带图。</div>`}
+      ${r.sys?`<div class="dev-kv" style="margin-top:8px"><b>System</b></div><pre class="dev-pre">${esc(r.sys)}</pre>`:""}
+      ${r.user?`<div class="dev-kv" style="margin-top:8px"><b>User（真实发出的全文）</b></div><pre class="dev-pre">${esc(r.user)}</pre>`:""}
+      <div class="dev-kv" style="margin-top:8px"><b>返回（清洗前的原始返回）</b></div>
+      <pre class="dev-pre">${esc(r.raw||"（空）")}</pre></div>`).join("");
+    return;
+  }
+  const p=(state.prodImgs||[]).filter(Boolean);
+  const r=state.useRefStyle?(state.refImgs||[]).filter(Boolean):[];
+  let n=0;const rows=[];
+  p.forEach((src,k)=>rows.push({n:++n,kind:IMG_KIND.PRODUCT.label+(k===0?"（"+IMG_KIND.PRODUCT.badge+"）":""),note:IMG_KIND.PRODUCT.role,src}));
+  r.forEach((src,k)=>rows.push({n:++n,kind:IMG_KIND.STYLE.label+(k===0?"（"+IMG_KIND.STYLE.badge+"）":""),note:IMG_KIND.STYLE.role,src}));
+  host.innerHTML=`<div class="dev-card"><h4>本次出图附件清单（顺序即喂图顺序）</h4>
+    ${rows.length?rows.map(x=>`<div class="dev-kv" style="margin-top:6px"><b>第 ${x.n} 张 ＝ ${esc(x.kind)}</b> —— ${esc(x.note)}</div><div class="dev-imgs"><div class="dev-img"><img src="${x.src}"><span>${x.n}·${esc(x.kind.split("（")[0])}</span></div></div>`).join(""):`<div class="dev-kv">还没上传图。</div>`}
+    <div class="dev-warn" style="margin-top:10px">这张清单就是「名字有没有对上」的验收点：<b>产品图只应有 1 个来源（第 1 张＝主体），风格参考图必须单独成行、只提调性</b>。若两类图混在一起，说明通道接错了。</div>
+    </div>
+    <div class="dev-card"><h4>写进逐张方案 prompt 的附件契约</h4><pre class="dev-pre">${esc(attachContract())}</pre></div>
+    <div class="dev-card"><h4>风格参考图调性（提取结果）</h4><pre class="dev-pre">${state.stylePrint?esc(fmtStylePrint(state.stylePrint)):"（未提取 / 本轮未使用）"}</pre></div>`;
+}
+function devExport(){
+  const md=["# 本轮内部逻辑存档（开发模式导出）","","导出时间："+new Date().toLocaleString("zh-CN"),"",
+    "## 一、规则提示词","","### 视觉理解（产品图）· System","```",VISION_SYS,"```","",
+    "### 视觉理解（产品图）· User 模板","```",visionPrompt(($("#brief")||{}).value||""),"```","",
+    "### 风格参考图 · System","```",STYLE_SYS,"```","",
+    "### 风格参考图 · User 模板","```",stylePrompt(),"```","",
+    "### 逐张方案 · System（PLAN_SYS）","```",PLAN_SYS,"```","",
+    "### 附件契约","```",attachContract(),"```","","## 二、调用记录"];
+  if(!DEVLOG.length)md.push("（本轮没有模型调用）");
+  DEVLOG.forEach(r=>{
+    md.push("","### "+r.id+" · "+(r.model||"—")+" · "+r.imgs.length+" 张图 · "+(r.ms||"")+"ms"+(r.ok?"":" · 失败"));
+    if(r.imgs.length)md.push("","**发出的图（顺序）**",...r.imgs.map((i,k)=>"- 第 "+(k+1)+" 张 = "+i.kind));
+    if(r.sys)md.push("","**System**","```",r.sys,"```");
+    if(r.user)md.push("","**User**","```",r.user,"```");
+    md.push("","**原始返回**","```json",r.raw||"","```");
+  });
+  md.push("","## 三、附件清单","```",
+    "产品图 ×"+((state.prodImgs||[]).filter(Boolean).length)+"；风格参考图 ×"+((state.refImgs||[]).filter(Boolean).length),"```");
+  const b=new Blob([md.join("\n")],{type:"text/markdown"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);
+  a.download="工作台内部逻辑_"+new Date().toISOString().slice(0,19).replace(/[:T]/g,"-")+".md";
+  a.click();toast("已导出本轮逻辑 md");
+}
+(function(){
+  const b=document.getElementById("devBtn");
+  if(b){b.onclick=devToggle;b.classList.toggle("on",DEV);}
+  document.querySelectorAll("#devMask .dev-tab").forEach(x=>{x.onclick=()=>devSwitch(x.dataset.t);});
+  const m=devMaskEl();if(m)m.addEventListener("click",e=>{if(e.target===m)closeDev();});
+})();
+
+renderChips();
+</script>
+</body>
+</html>

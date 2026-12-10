@@ -1,0 +1,1893 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>电商AI智能体 · 原版复刻（参照组）</title>
+<!--
+================================================================================
+  电商AI智能体 · 原版复刻（参照组 B 组）
+  目标：1:1 复刻 https://canvas.up8ai.com/ecom 的工作台行为与内部规则提示词，
+        并把模型换成我们自己的（视觉=千问 / 生图=gpt-image-2）。
+  ⚠️ 本文件是【参照组】：提示词逐字照抄，连它自身的缺陷一起保留，
+     以便与「里子版」做 A/B 对照。注释里凡标 [原样] 的，都是它的原始行为，
+     不是我们的判断。
+--------------------------------------------------------------------------------
+  抄录来源（本地留档，可逐条溯源）：
+    侦察素材/up8ai-canvas/chunks/index-Dun_FMYC.js
+      · 行 46-57   yr  商品理解 system（5 条）
+      · 行 58-67   br  画面规则（5 条）
+      · 行 67-69   Rs() 商品分析+画面规则+档位 组装
+      · 行 70-72   Tn  单镜头 JSON 契约
+      · 行 393-395 Xt() 参考图分工
+      · 行 36-37   Lt() 文字控制
+      · 行 38-45   We() 本张画面描述组装
+      · 行 20-25   qe() 单张生图 prompt 组装（本张画面 + 公共要求）
+      · 行 395-398 Sa() 文本模型 system + 多模态 messages
+      · 行 408-417 视觉方向 user 组装
+      · 行 428-433 逐张方案 user 组装
+      · 行 126-145 is  15 平台表
+      · 行 145-147 Je  出图类别
+      · 行 147-184 St  每平台每类别 {count,min,max,ratio,size}
+      · 行 184-191 Ls / Cr / Pr  镜头 ID 表 / 中文名 / 细节组
+      · 行 192     _s  四步
+      · 行 194     Rr=6 并发上限
+    侦察素材/up8ai-canvas/dom_pretty.html:460-485  12 镜头 chips + 滑块 4-12
+    侦察素材/up8ai-canvas/app.js:599-630           生图调用（/v1/images/edits 多图）
+--------------------------------------------------------------------------------
+  本副本【未抄】的两项（原因写在文件末尾的说明里）：
+    ① 任务历史持久化（原版走 IndexedDB + BroadcastChannel）
+    ② 下载整套 ZIP（原版用 media-download 分块）
+================================================================================
+-->
+<style>
+:root{
+  --page:#f7f6f2; --card:#ffffff; --card-2:#f5f5f4; --border:#e7e5e4; --border-2:#d6d3d1;
+  --ink:#0c0a09; --ink-2:#44403c; --ink-3:#78716c; --ink-4:#a8a29e;
+  --orange:#ea580c; --orange-2:#c2410c; --orange-bg:#fff7ed; --orange-bd:#fdba74;
+  --green:#059669; --green-bg:#ecfdf5; --red:#dc2626; --red-bg:#fef2f2;
+  --amber:#d97706; --sky:#0284c7;
+  --shadow:0 8px 28px rgba(41,37,36,.04);
+}
+:root[data-theme="dark"]{
+  --page:#171615; --card:#1c1b1a; --card-2:#232221; --border:#3a3836; --border-2:#514c48;
+  --ink:#f5f5f4; --ink-2:#d6d3d1; --ink-3:#a8a29e; --ink-4:#78716c;
+  --orange:#fb923c; --orange-2:#fdba74; --orange-bg:rgba(67,20,7,.3); --orange-bd:#9a3412;
+  --green:#34d399; --green-bg:rgba(6,78,59,.3); --red:#f87171; --red-bg:rgba(69,10,10,.3);
+  --amber:#fbbf24; --sky:#38bdf8;
+  --shadow:0 8px 28px rgba(0,0,0,.35);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+/* hidden 必须真的隐藏：否则 .drop .empty 的 display:flex 会把 [hidden] 的 UA 规则压掉，
+   表现就是"图已经加载了，空态提示还在那儿" —— 会让人以为上传失败。 */
+[hidden]{display:none!important}
+html,body{height:100%}
+body{
+  background:var(--page); color:var(--ink); font-size:14px; line-height:1.5;
+  font-family:"Microsoft YaHei","PingFang SC","Hiragino Sans GB",system-ui,-apple-system,"Segoe UI",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:none}
+input,select,textarea{font:inherit;color:inherit}
+img{display:block}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--border-2);border-radius:99px;border:3px solid transparent;background-clip:content-box}
+
+/* ---------- 顶栏 ---------- */
+.topbar{display:flex;align-items:center;gap:22px;height:46px;padding:0 16px;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:40}
+.logo{display:flex;align-items:center;gap:7px;font-weight:600;font-size:13px}
+.logo .dot{width:18px;height:18px;border-radius:4px;background:linear-gradient(135deg,#7c3aed,#a855f7);display:grid;place-items:center;color:#fff;font-size:10px}
+.tabs-nav{display:flex;align-items:center;gap:4px;font-size:13px}
+.tabs-nav a{padding:5px 10px;border-radius:6px;color:var(--ink-3);text-decoration:none}
+.tabs-nav a.on{background:var(--card-2);color:var(--ink);font-weight:500}
+.topbar .spacer{flex:1}
+.tbtn{height:28px;padding:0 10px;border:1px solid var(--border);border-radius:7px;background:var(--card);color:var(--ink-2);font-size:12px;display:inline-flex;align-items:center;gap:5px}
+.tbtn:hover{border-color:var(--border-2)}
+.tbtn.on{border-color:var(--orange-bd);background:var(--orange-bg);color:var(--orange-2)}
+:root[data-theme="dark"] .tbtn.on{color:var(--orange-2)}
+
+/* ---------- 步骤条 ---------- */
+.wrap{max-width:1500px;margin:0 auto;padding:12px 16px 40px}
+.stepbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;border:1px solid var(--border);background:var(--card);padding:4px;border-radius:10px}
+.step{display:flex;align-items:center;gap:6px;padding:6px 12px;border-radius:7px;font-size:11px;color:var(--ink-4);white-space:nowrap}
+.step .num{width:16px;height:16px;border-radius:99px;border:1px solid var(--border-2);display:grid;place-items:center;font-size:9px;flex:0 0 auto}
+.step.done{color:var(--ink-2)}
+.step.done .num{border-color:var(--green);background:var(--green);color:#fff}
+.step.on{background:var(--ink);color:var(--page)}
+.step.on .num{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.16)}
+:root[data-theme="dark"] .step.on{background:var(--ink);color:#171615}
+
+/* ---------- 主布局 ---------- */
+.layout{display:grid;gap:16px;grid-template-columns:360px minmax(0,1fr);align-items:start}
+@media (max-width:1100px){.layout{grid-template-columns:1fr}}
+aside.panel{border:1px solid var(--border);background:var(--card);border-radius:10px;padding:16px;box-shadow:var(--shadow)}
+aside .head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding-bottom:12px;margin-bottom:14px}
+aside .head h2{font-size:14px;font-weight:500}
+.badge{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;background:var(--card-2);color:var(--ink-2);font-size:12px}
+section.stage{border:1px solid var(--border);background:var(--card);border-radius:10px;padding:22px;box-shadow:var(--shadow);min-height:520px}
+
+/* ---------- 折叠块 ---------- */
+.box{border:1px solid var(--border);background:var(--card-2);border-radius:8px;padding:10px 12px;margin-bottom:10px}
+.box>.ttl{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;color:var(--ink-2);margin-bottom:10px}
+.box>.ttl .bar{width:3px;height:14px;border-radius:99px;background:var(--orange);flex:0 0 auto}
+.box>.ttl .fold{margin-left:auto;width:22px;height:22px;border-radius:5px;display:grid;place-items:center;color:var(--ink-3);font-size:11px}
+.box>.ttl .fold:hover{background:var(--border)}
+.lbl{font-size:12px;font-weight:500;color:var(--ink-3);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+.lbl .hint{font-weight:400;color:var(--ink-4)}
+.row{display:flex;gap:8px;align-items:center}
+/* 图片模型：原站是胶囊形选择器（实测 h=32px、rounded-full、px-3、13px 文字） */
+#imgModel{border-radius:99px;height:32px;padding:0 10px;font-size:13px}
+#resSel,#concSel{height:32px;padding:0 6px;font-size:12px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+select,input[type=text],input[type=password],textarea{
+  width:100%;border:1px solid var(--border-2);border-radius:6px;background:var(--card);
+  padding:5px 8px;font-size:12px;outline:none
+}
+textarea{resize:vertical;line-height:1.6}
+select:focus,input:focus,textarea:focus{border-color:var(--orange)}
+.mini{display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--ink-4);margin-top:6px}
+
+/* 图片上传区 */
+.drop{position:relative;display:flex;align-items:center;gap:8px;min-height:72px;overflow-x:auto;border:1px dashed var(--border-2);border-radius:8px;background:var(--card-2);padding:8px 10px;cursor:pointer}
+.drop.hot{border-color:var(--orange);background:var(--orange-bg)}
+.drop .empty{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink-4);font-size:11px;min-width:145px;margin:0 auto;text-align:center}
+.thumb{position:relative;width:56px;height:56px;flex:0 0 auto;border:1px solid var(--border);border-radius:6px;background:var(--card);overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:contain;padding:4px}
+.thumb .no{position:absolute;left:4px;top:4px;background:rgba(0,0,0,.6);color:#fff;font-size:9px;border-radius:3px;padding:0 4px;line-height:14px}
+.thumb .no.main{background:rgba(234,88,12,.92)}
+.thumb .x{position:absolute;right:4px;top:4px;width:18px;height:18px;border-radius:4px;background:rgba(0,0,0,.65);color:#fff;font-size:11px;display:none;place-items:center}
+.thumb:hover .x{display:grid}
+.addbtn{width:56px;height:56px;flex:0 0 auto;border:1px dashed var(--border-2);border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ink-4);font-size:9px}
+.addbtn:hover{border-color:var(--orange);color:var(--orange)}
+/* 上传交互：用一块透明的原生 file input 盖住整个虚线框。
+   好处：点它就是"原生点击"，浏览器/内嵌预览里都能弹出文件框，
+   不依赖 input.click()（那个需要用户激活，且重复调用会被静默拦掉）。 */
+.dropfile{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;z-index:1;border:0;padding:0;margin:0}
+.drop .addbtn,.drop .empty{pointer-events:none}
+.drop .thumb{z-index:3}
+.drop:hover .addbtn{border-color:var(--orange);color:var(--orange)}
+.foothint{display:flex;justify-content:space-between;align-items:center;margin-top:4px;font-size:10px;color:var(--ink-4)}
+
+/* 开关 */
+.switch{width:36px;height:20px;border-radius:99px;background:var(--border-2);position:relative;transition:.18s;flex:0 0 auto}
+.switch.on{background:var(--orange)}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:99px;background:#fff;transition:.18s}
+.switch.on::after{left:18px}
+
+/* 镜头 chips */
+.slider{width:100%;margin:10px 0 8px}
+.chips{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+/* chip：原站实测 14px/400、行高 22px、圆角 8px、内边距 6px 8px、两列网格、单块约 147×36 */
+.chip{text-align:left;padding:6px 8px;border:1px solid var(--border-2);border-radius:8px;font-size:14px;line-height:22px;color:var(--ink-4);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.on{border-color:var(--orange-bd);background:var(--orange-bg);color:var(--orange-2)}
+
+/* 主按钮组 */
+.maingly{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(108px,1fr);border:1px solid var(--border-2);border-radius:7px;overflow:hidden;background:var(--card-2);margin-top:12px}
+.maingly button{height:40px;font-size:13px;display:flex;align-items:center;justify-content:center;gap:6px}
+.maingly button+button{border-left:1px solid var(--border-2)}
+.maingly .primary{background:var(--ink);color:var(--page)}
+:root[data-theme="dark"] .maingly .primary{color:#171615}
+.maingly button[disabled]{opacity:.45;cursor:not-allowed}
+
+/* ---------- 空状态 / 加载 ---------- */
+.empty-stage{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:430px;text-align:center}
+.empty-stage .ic{width:48px;height:48px;border-radius:10px;border:1px solid var(--border);display:grid;place-items:center;font-size:20px}
+.empty-stage h2{margin-top:18px;font-size:20px;font-weight:600}
+.empty-stage p{margin-top:8px;font-size:13px;color:var(--ink-3);max-width:420px;line-height:1.7}
+.spin{width:40px;height:40px;border:3px solid var(--border);border-top-color:var(--orange);border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ---------- 标题块 ---------- */
+.hero{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.hero .eb{font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--orange-2)}
+.hero h2{margin-top:8px;font-size:22px;font-weight:600;letter-spacing:-.01em}
+.hero p{margin-top:8px;font-size:13px;color:var(--ink-3)}
+
+/* ---------- 商品理解卡 ---------- */
+.summary{margin-bottom:18px;border:1px solid var(--border);background:var(--card-2);border-radius:12px;padding:12px 16px;font-size:12px;line-height:1.7;color:var(--ink-2)}
+.summary .tags{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.summary .tag{border:1px solid var(--border-2);border-radius:6px;padding:1px 7px;font-size:11px}
+.summary .tag.gold{border-color:#d4a017;color:#a16207}
+.summary .cols{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px}
+.summary .cols .k{font-size:11px;color:var(--ink-3)}
+.summary .cols p{margin-top:2px;word-break:break-word}
+.summary .detail{margin-top:12px;border-top:1px solid var(--border);padding-top:12px;display:grid;gap:12px}
+.summary .detail.two{grid-template-columns:1fr 1fr}
+.summary .hd{font-size:11px;font-weight:600}
+.summary ul{margin-top:4px;list-style:none}
+.summary li{word-break:break-word}
+.summary .unc{color:var(--sky)}
+.summary .risk-high{color:var(--red)}
+.summary .risk-mid{color:var(--amber)}
+.summary .risk-low{color:var(--sky)}
+.summary details{margin-top:12px;border-top:1px solid var(--border);padding-top:8px}
+.summary summary{cursor:pointer;font-size:11px}
+.warnbox{margin-bottom:18px;border:1px solid #fecaca;background:var(--red-bg);color:var(--red);border-radius:8px;padding:10px 14px;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+
+/* ---------- 方向卡 ---------- */
+.dirs{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:900px){.dirs{grid-template-columns:1fr}}
+.dir{position:relative;text-align:left;border:2px solid var(--border);border-radius:12px;background:var(--card);padding:18px;transition:.15s}
+.dir:hover{transform:translateY(-2px);border-color:var(--orange-bd)}
+.dir.sel{border-color:var(--orange);background:var(--orange-bg)}
+.dir .top{display:flex;justify-content:space-between;gap:14px;align-items:flex-start}
+.dir .nm{font-size:13px;font-weight:600}
+.dir .pos{margin-top:4px;font-size:12px;color:var(--ink-3)}
+.dir .kw{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.dir .kw span{border:1px solid var(--border-2);border-radius:6px;padding:1px 7px;font-size:11px;color:var(--ink-2)}
+.dir .rat{margin-top:14px;font-size:12px;color:var(--ink-2);line-height:1.6}
+.dir .mood{position:absolute;right:14px;bottom:12px;font-size:10px;color:var(--ink-4)}
+.callout{margin-top:22px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border:1px solid var(--orange-bd);background:var(--orange-bg);border-radius:12px;padding:12px 16px}
+.callout .t1{font-size:12px;font-weight:600;color:var(--orange-2)}
+.callout .t2{margin-top:4px;font-size:11px;color:var(--ink-3)}
+
+/* ---------- 方案卡 ---------- */
+.planbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:10px 0;margin-bottom:14px;font-size:12px;color:var(--ink-3)}
+.plans{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1300px){.plans{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:1000px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.plans{grid-template-columns:1fr}}
+.plan{border:1px solid var(--border);border-radius:8px;padding:12px}
+.plan .ph{display:flex;gap:8px;align-items:flex-start}
+.plan .idx{width:24px;height:24px;flex:0 0 auto;border-radius:5px;background:var(--card-2);display:grid;place-items:center;font-size:10px;font-weight:600}
+.plan .nm{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.plan .sn{margin-top:4px;font-size:11px;line-height:1.45;color:var(--ink-3);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.plan .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:10px}
+.plan .tags span{border:1px solid var(--border);border-radius:5px;padding:0 6px;font-size:10px;color:var(--ink-3)}
+.plan .sell{margin-top:8px;font-size:11px;color:var(--ink-3)}
+.plan .sell b{color:var(--ink-2);font-weight:500}
+.plan .stale{margin-top:8px;font-size:10px;color:var(--amber)}
+.plan .edit{margin-top:10px;border-top:1px solid var(--border);padding-top:10px;display:grid;gap:8px}
+.plan .edit label{font-size:10px;color:var(--ink-3)}
+.plan .edit label span{display:block;margin-bottom:3px}
+
+/* ---------- 成果卡 ---------- */
+.statgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.stat{border:1px solid var(--border);border-radius:10px;padding:10px 14px;background:var(--card-2)}
+.stat .k{font-size:11px;color:var(--ink-3)}
+.stat .v{margin-top:2px;font-size:15px;font-weight:600}
+.stat .v.ok{color:var(--green)}
+.results{display:grid;gap:16px;grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:1200px){.results{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.results{grid-template-columns:1fr}}
+.rcard{border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--card);display:flex;flex-direction:column}
+.rcard .canvas{position:relative;background:var(--card-2)}
+.rcard .canvas img{width:100%;height:100%;object-fit:cover}
+.rcard .canvas .fail{display:grid;place-items:center;height:100%;color:var(--red);font-size:12px;padding:20px;text-align:center}
+.rcard .canvas .idx{position:absolute;left:12px;top:12px;background:rgba(12,10,9,.75);color:#fff;border-radius:6px;padding:2px 8px;font-size:10px;font-weight:500}
+.rcard .canvas .working{position:absolute;inset:auto 12px 12px;display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(12,10,9,.8);color:#fff;border-radius:6px;padding:6px 12px;font-size:11px}
+.rcard .canvas .vars{position:absolute;right:12px;bottom:12px;display:flex;gap:3px;background:rgba(12,10,9,.75);border-radius:6px;padding:3px}
+.rcard .canvas .vars button{width:22px;height:22px;border-radius:4px;font-size:10px;color:#fff;background:rgba(255,255,255,.15)}
+.rcard .canvas .vars button.on{background:var(--orange)}
+.rcard .body{padding:12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.rcard .body .nm{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rcard .body .sn{font-size:11px;color:var(--ink-3);line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rcard .body .err{font-size:10px;color:var(--red);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rcard .acts{margin-top:auto;padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.linkbtn{font-size:11px;color:var(--ink-3);padding:2px 4px;border-radius:4px}
+.linkbtn:hover{background:var(--card-2);color:var(--ink)}
+.linkbtn[disabled]{opacity:.4;cursor:not-allowed}
+.progress{width:100%;height:6px;border-radius:99px;background:var(--card-2);overflow:hidden;margin-top:24px;max-width:560px}
+.progress i{display:block;height:100%;background:var(--orange);transition:.3s}
+
+/* ---------- 弹窗 ---------- */
+.mask{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;background:rgba(12,10,9,.55);backdrop-filter:blur(3px);padding:20px}
+.mask.on{display:flex}
+.modal{width:min(920px,96vw);max-height:90vh;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--border);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.25);overflow:hidden}
+.modal.wide{width:min(1080px,96vw)}
+.modal .mh{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--border);font-size:13px;font-weight:600}
+.modal .mh .x{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:var(--ink-3);font-size:13px}
+.modal .mh .x:hover{background:var(--card-2)}
+.modal .mb{padding:16px 18px;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.modal .mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--border)}
+.btn{height:32px;padding:0 14px;border:1px solid var(--border-2);border-radius:7px;font-size:12px;background:var(--card);color:var(--ink-2)}
+.btn:hover{border-color:var(--ink-4)}
+.btn.primary{background:var(--orange);border-color:var(--orange);color:#fff}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.field{display:flex;flex-direction:column;gap:5px}
+.field .k{font-size:11px;font-weight:500;color:var(--ink-3)}
+.field .d{font-size:10px;color:var(--ink-4)}
+.presets{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.sec-t{border-top:1px solid var(--border);padding-top:12px;margin-top:4px;font-size:12px;font-weight:600;color:var(--ink-2)}
+
+/* 开发透视 */
+/* ⚠️ 非原版角标：这个面板是自加的调试件，up8ai 原站里没有它（面板里的规则文本才是逐字抄它的） */
+.devbadge{display:inline-flex;align-items:center;height:18px;padding:0 7px;margin-left:8px;border-radius:999px;border:1px dashed var(--orange-bd);background:var(--orange-bg);color:var(--orange-2);font-size:10px;font-weight:600;vertical-align:middle}
+.devtabs{display:flex;gap:6px;padding:10px 18px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.devtabs button{height:26px;padding:0 10px;border:1px solid var(--border-2);border-radius:99px;font-size:11px;color:var(--ink-3)}
+.devtabs button.on{border-color:var(--orange-bd);background:var(--orange-bg);color:var(--orange-2)}
+.devcard{border:1px solid var(--border);border-radius:10px;background:var(--card-2);padding:12px}
+.devcard h4{font-size:12px;margin-bottom:8px;color:var(--ink-3)}
+pre.dev{margin:0;padding:10px;border-radius:8px;background:rgba(127,127,127,.10);font-size:11px;line-height:1.75;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto;font-family:ui-monospace,Consolas,monospace}
+.devinfo{font-size:11px;line-height:1.9;color:var(--ink-3)}
+.devinfo b{color:var(--ink-2)}
+.devimgs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.devimg{position:relative;width:52px;height:52px;border-radius:8px;overflow:hidden;border:1px solid var(--border-2)}
+.devimg img{width:100%;height:100%;object-fit:cover}
+.devimg span{position:absolute;left:2px;bottom:2px;font-size:9px;background:rgba(0,0,0,.6);color:#fff;border-radius:3px;padding:0 4px;line-height:14px}
+
+/* toast */
+#toasts{position:fixed;right:18px;bottom:18px;z-index:99;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+.toast{background:var(--ink);color:var(--page);border-radius:8px;padding:8px 14px;font-size:12px;max-width:420px;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+:root[data-theme="dark"] .toast{color:#171615}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo"><span class="dot">尚</span><span>尚画布</span></div>
+  <nav class="tabs-nav">
+    <a href="javascript:;" class="on" title="本副本只复刻这一个模块">电商AI智能体</a>
+  </nav>
+  <div class="spacer"></div>
+  <span id="cfgDot" class="badge" title="渠道配置状态">渠道未配置</span>
+  <button class="tbtn" id="devBtn" title="开发模式：看内部规则提示词与每次调用">🔍 开发模式</button>
+  <button class="tbtn" id="cfgBtn" title="配置文本模型 / 生图模型渠道">⚙ 渠道配置</button>
+  <button class="tbtn" id="themeBtn" title="切换主题">🌗</button>
+</header>
+
+<div class="wrap">
+  <div class="stepbar">
+    <div class="steps" id="steps"></div>
+    <div class="row">
+      <button class="linkbtn" id="newTaskBtn">新建任务</button>
+      <span class="badge" title="本副本未接历史存储">历史 · 未接</span>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- ============ 左：任务输入 ============ -->
+    <aside class="panel">
+      <div class="head">
+        <h2>任务输入</h2>
+        <span class="badge" id="platBadge">京东</span>
+      </div>
+
+      <div class="box" data-fold="cfg">
+        <div class="ttl"><span class="bar"></span><span>任务配置</span><button class="fold">▾</button></div>
+        <div class="body">
+          <div class="lbl"><span>图片模型</span></div>
+          <div class="row">
+            <select id="imgModel" style="flex:1"></select>
+            <select id="resSel" style="width:58px"></select>
+            <select id="concSel" style="width:72px"></select>
+          </div>
+          <div class="mini"><span>分辨率仅影响后续生图；并发越高越快，但高峰期建议调低</span><span>（模型名需与「⚙ 渠道配置」里那个渠道支持的型号一致）</span></div>
+        </div>
+      </div>
+
+      <div class="box" data-fold="mat">
+        <div class="ttl"><span class="bar"></span><span>商品素材</span><button class="fold">▾</button></div>
+        <div class="body">
+          <div class="lbl"><span>产品图</span><span class="hint" id="prodCnt">0/5</span></div>
+          <div class="drop" id="prodDrop">
+            <input type="file" class="dropfile" id="prodFile" multiple accept="image/*" title="点击选择图片，或把图片拖进来">
+            <button class="addbtn" id="prodAdd" type="button">＋<span>添加图片</span></button>
+            <div class="empty" id="prodEmpty">☁<span>点击、拖入或粘贴图片</span></div>
+          </div>
+          <div class="foothint"><span>支持点击添加、拖放、剪贴板粘贴</span><button class="linkbtn" id="prodClip">读取剪贴板</button></div>
+
+          <div class="foothint" style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px">
+            <span style="font-size:12px;color:var(--ink-2)">使用风格参考图</span>
+            <button class="switch" id="useStyle"></button>
+          </div>
+          <div id="styleWrap" hidden style="margin-top:10px">
+            <div class="lbl"><span>风格参考图</span><span class="hint" id="styleCnt">0/3 · 可选</span></div>
+            <div class="drop" id="styleDrop">
+              <input type="file" class="dropfile" id="styleFile" multiple accept="image/*" title="点击选择图片，或把图片拖进来">
+              <button class="addbtn" id="styleAdd" type="button">＋<span>添加图片</span></button>
+              <div class="empty" id="styleEmpty">☁<span>点击、拖入或粘贴图片</span></div>
+            </div>
+            <div class="foothint"><span>只参考色彩、光线和氛围，不复制图中的商品与文字</span><button class="linkbtn" id="styleClip">读取剪贴板</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="box" data-fold="copy">
+        <div class="ttl"><span class="bar"></span><span>文案与画面控制</span><button class="fold">✎</button></div>
+        <div class="body">
+          <div class="lbl"><span>创意要求 <span class="hint">可选</span></span></div>
+          <textarea id="creative" rows="3" maxlength="500" placeholder="填写已知材质、工艺、款式、品牌、卖点与受众；可补充目标档次、价格带和希望呈现的生活场景"></textarea>
+        </div>
+      </div>
+
+      <div class="box" data-fold="strat">
+        <div class="ttl"><span class="bar"></span><span>投放策略</span><button class="fold">▾</button></div>
+        <div class="body">
+          <div class="grid3">
+            <div><div class="lbl"><span>电商平台</span></div><select id="platSel"></select></div>
+            <div><div class="lbl"><span>出图类别</span></div><select id="kindSel"></select></div>
+            <div><div class="lbl"><span>文字语言</span></div><select id="langSel"></select></div>
+          </div>
+          <div class="lbl" style="margin-top:12px"><span>镜头数量</span><span style="font-weight:600;color:var(--ink)" id="shotNum">8 张</span></div>
+          <input class="slider" type="range" id="shotRange" min="4" max="12" value="8">
+          <div class="chips" id="shotChips"></div>
+        </div>
+      </div>
+
+      <div class="maingly">
+        <button class="primary" id="analyzeBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"></path><path d="m14 7 3 3"></path><path d="M5 6v4"></path><path d="M19 14v4"></path><path d="M10 2v2"></path><path d="M7 8H3"></path><path d="M21 16h-4"></path><path d="M11 3H9"></path></svg>
+          <span>分析/生成视觉方案</span>
+        </button>
+        <button id="directBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" aria-hidden="true"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"></path><path d="M20 2v4"></path><path d="M22 4h-4"></path><circle cx="4" cy="20" r="2"></circle></svg>
+          <span>直出成果</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ============ 右：舞台 ============ -->
+    <section class="stage" id="stage"></section>
+  </div>
+</div>
+
+<!-- ============ 渠道配置弹窗 ============ -->
+<div class="mask" id="cfgMask">
+  <div class="modal">
+    <div class="mh"><span>⚙ 渠道配置</span><button class="x" data-close="cfgMask">✕</button></div>
+    <div class="mb">
+      <div class="presets">
+        <button class="btn" data-preset="dashscope">阿里百炼 · qwen-vl-max</button>
+        <button class="btn" data-preset="zhipu">智谱 · glm-4.6v</button>
+      </div>
+
+      <div class="sec-t">① 文本 / 视觉模型（原版：一个渠道同时干这两件事）</div>
+      <div class="field">
+        <span class="k">Base URL（要含 /v1）</span>
+        <input type="text" id="tBase" placeholder="https://dashscope.aliyuncs.com/compatible-mode/v1">
+        <span class="d">我们自动拼 /chat/completions。填 https://xxx/v1 这种完整前缀。</span>
+      </div>
+      <div class="field"><span class="k">模型名</span><input type="text" id="tModel" placeholder="qwen-vl-max"></div>
+      <div class="field"><span class="k">API Key</span><input type="password" id="tKey" placeholder="sk-..."></div>
+
+      <div class="sec-t">② 生图模型</div>
+      <div class="field">
+        <span class="k">接口协议</span>
+        <select id="iFormat">
+          <option value="dashscope">阿里百炼 · 原生多模态（⭐ 现成可用：qwen-image-edit-max 图生图 / qwen-image-3.0 文生图）</option>
+          <option value="openai">OpenAI 兼容（/images/edits 多图 + /images/generations）← gpt-image-2 走这条</option>
+          <option value="gemini">Gemini（/models/{model}:generateContent）</option>
+        </select>
+      </div>
+      <div class="field">
+        <span class="k">Base URL</span>
+        <input type="text" id="iBase" placeholder="选 openai/gemini 时填渠道地址；选 dashscope 可留空">
+        <span class="d">⭐ 选「阿里百炼 · 原生多模态」：Base URL 留空即可（自动走 dashscope.aliyuncs.com），Key 留空则复用上面的文本模型 Key。<br>⚠️ 选 OpenAI 兼容：官方不给浏览器 CORS 头，直连会被拦；国内中转通常可以，不行就用参照组里的 proxy.py。</span>
+      </div>
+      <div class="field"><span class="k">模型名</span><input type="text" id="iModel" placeholder="gpt-image-2"></div>
+      <div class="field"><span class="k">API Key</span><input type="password" id="iKey" placeholder="sk-..."></div>
+      <div class="field">
+        <span class="k"><label><input type="checkbox" id="iAutoSize" style="width:auto;margin-right:6px">按比例自动映射尺寸</label></span>
+        <span class="d">关掉则不带 size，由渠道自己决定（渠道报 size 不支持时关掉它）。</span>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn" id="cfgTest">测试文本模型</button>
+      <button class="btn primary" id="cfgSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 开发透视弹窗 ============ -->
+<div class="mask" id="devMask">
+  <div class="modal wide">
+    <div class="mh"><span>🔍 内部逻辑 · 开发期透视<b class="devbadge" title="这个面板是自加的调试件，up8ai 原站没有；面板里的规则文本才是逐字抄它的">非原版 · 我方调试件</b></span><button class="x" data-close="devMask">✕</button></div>
+    <div class="devtabs">
+      <button class="on" data-t="rules">① 规则提示词</button>
+      <button data-t="calls">② 调用记录</button>
+      <button data-t="attach">③ 附件清单</button>
+    </div>
+    <div class="mb" id="devBody"></div>
+    <div class="mf"><button class="btn" id="devExport">导出本轮逻辑 md</button><button class="btn primary" data-close="devMask">关闭</button></div>
+  </div>
+</div>
+
+<!-- ============ 全部 Prompt 弹窗 ============ -->
+<div class="mask" id="pmMask">
+  <div class="modal wide">
+    <div class="mh"><span id="pmTitle">全部 Prompt</span><button class="x" data-close="pmMask">✕</button></div>
+    <div class="mb" id="pmBody"></div>
+    <div class="mf"><button class="btn" id="pmBack">全部恢复自动 Prompt</button><button class="btn primary" data-close="pmMask">完成</button></div>
+  </div>
+</div>
+
+<!-- ============ 改词重做弹窗 ============ -->
+<div class="mask" id="rwMask">
+  <div class="modal">
+    <div class="mh"><span id="rwTitle">编辑提示词并重做</span><button class="x" data-close="rwMask">✕</button></div>
+    <div class="mb">
+      <textarea id="rwText" rows="9" placeholder="编辑本张画面的场景、镜头、构图和文案"></textarea>
+      <div class="mini"><span>仅编辑本张画面，商品与整套风格要求会自动应用。旧成果仍可切换和对比。</span></div>
+    </div>
+    <div class="mf"><button class="btn" data-close="rwMask">取消</button><button class="btn primary" id="rwOk">重做并保留旧成果</button></div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+/* ============================================================================
+   PART 0 · 抄录自 index-Dun_FMYC.js 的常量表（逐字，不改）
+   ============================================================================ */
+
+/* 行 32：商品定位档 */
+const TIER_CN = {premium:"高端定位", mid:"品质定位", mass:"大众定位", uncertain:"定位待确认"};
+/* 行 32：画面形式 */
+const MODE_CN = {full_scene:"全幅场景", detail:"单幅特写", information:"信息说明"};
+/* 行 33：文字语言 */
+const LANG_CN = {none:"无文字", zh:"中文", en:"英文", ru:"俄语", de:"德语", fr:"法语", es:"西班牙语", pt:"葡萄牙语", ar:"阿拉伯语", ko:"韩语"};
+const LANGS = Object.entries(LANG_CN).map(([value,label])=>({value,label}));
+
+/* 行 126-145：15 平台表 */
+const PLATFORMS = {
+  jd:{label:"京东",hint:"可信、专业、参数清晰",ratio:"1:1",size:"1024×1024",audience:"理性决策与品质消费",shots:["白底主图","核心卖点","材质细节","使用场景","规格参数","信任背书","对比优势","品牌收尾"]},
+  taobao:{label:"淘宝",hint:"信息密度与转化优先",ratio:"1:1",size:"1024×1024",audience:"移动端快速浏览",shots:["视觉主图","痛点切入","功能拆解","生活场景","细节放大","规格说明","买家疑问","行动收尾"]},
+  tmall:{label:"天猫",hint:"品牌感、品质感、统一视觉",ratio:"1:1",size:"1024×1024",audience:"品牌与品质消费",shots:["品牌主视觉","核心价值","产品细节","生活方式","工艺质感","规格参数","品质认证","品牌宣言"]},
+  pdd:{label:"拼多多",hint:"一眼看懂，利益点突出",ratio:"1:1",size:"1024×1024",audience:"价格敏感与高频购买",shots:["利益点主图","场景痛点","功能亮点","规格数量","细节实拍","使用步骤","对比说明","优惠收尾"]},
+  yhd:{label:"1号店",hint:"家庭消费，真实可信",ratio:"1:1",size:"1024×1024",audience:"家庭与日常消费",shots:["商品主图","家庭场景","成分材质","使用方法","容量规格","品质背书","细节展示","温暖收尾"]},
+  amazon:{label:"亚马逊",hint:"英文安全区、功能事实优先",ratio:"1:1",size:"1024×1024",audience:"跨境理性购买",shots:["纯白主图","功能总览","场景使用","尺寸标注","细节特写","包装清单","对比表格","品牌故事"]},
+  shopee:{label:"Shopee",hint:"移动端抓眼，本地化生活场景",ratio:"1:1",size:"1024×1024",audience:"东南亚移动购物",shots:["抓眼主图","卖点标签","真实场景","功能演示","细节质感","尺寸说明","套装清单","轻量收尾"]},
+  ebay:{label:"eBay",hint:"清晰展示，减少购买顾虑",ratio:"1:1",size:"1024×1024",audience:"全球二手与新品交易",shots:["清晰主图","整体角度","瑕疵细节","使用场景","尺寸重量","配件清单","状态对比","交付收尾"]},
+  aliexpress:{label:"速卖通",hint:"跨境移动端优先，多语言安全区",ratio:"1:1",size:"1024×1024",audience:"跨境移动端购物",shots:["商品识别","利益点","应用场景","功能拆解","尺寸材质","包装清单","多语言安全区","品牌收尾"]},
+  "1688":{label:"1688",hint:"批发采购，规格与供应能力",ratio:"1:1",size:"1024×1024",audience:"批发商与供应链采购",shots:["批发主图","规格参数","包装数量","工艺细节","应用行业","定制能力","供应流程","询盘收尾"]},
+  douyin:{label:"抖音电商",hint:"首屏抓眼，真实使用冲击",ratio:"9:16",size:"720×1280",audience:"短视频冲动消费",shots:["首屏封面","结果冲击","人物互动","使用过程","细节特写","卖点字幕","前后对比","行动收尾"]},
+  xiaohongshu:{label:"小红书电商",hint:"自然光、真实尺度、轻量文案",ratio:"3:4",size:"1024×1360",audience:"审美种草与生活方式",shots:["生活方式","自然光主图","真实尺度","使用细节","搭配灵感","体验笔记","轻量卖点","收藏收尾"]},
+  mercadolibre:{label:"美客多",hint:"拉美移动端，简洁语言安全区",ratio:"1:1",size:"1024×1024",audience:"拉美移动端商品页",shots:["商品主图","利益点","本地生活场景","功能演示","尺寸规格","包装清单","信任信息","购买收尾"]},
+  shein:{label:"SHEIN",hint:"趋势视觉，版型、面料与搭配",ratio:"3:4",size:"1024×1360",audience:"时尚穿搭与趋势消费",shots:["趋势主视觉","模特上身","版型细节","面料特写","搭配关系","多角度穿搭","场景街拍","风格收尾"]},
+  alibaba:{label:"阿里国际站",hint:"全球 B2B，规格、应用与供应可信度",ratio:"1:1",size:"1024×1024",audience:"全球 B2B 采购",shots:["产品主图","规格参数","应用行业","包装展示","工艺细节","定制能力","供应实力","询盘收尾"]}
+};
+
+/* 行 145-147：出图类别 */
+const KINDS = [
+  {value:"suite",label:"完整套图",description:"主图、卖点、场景、详情一套完成"},
+  {value:"main",label:"主图组",description:"快速生成 4 张高转化主图"},
+  {value:"carousel",label:"轮播图",description:"按浏览顺序组织信息节奏"},
+  {value:"detail",label:"详情页",description:"规格、细节与使用说明"},
+  {value:"end",label:"尾图",description:"品牌与行动号召收尾"}
+];
+
+/* 行 147-184：每平台每类别 {count,min,max,ratio,size} */
+const SHOTCFG = {
+  jd:{suite:{count:8,min:4,max:12,ratio:"混合",size:"自动适配"},main:{count:3,min:1,max:6,ratio:"1:1",size:"1024×1024"},carousel:{count:6,min:3,max:9,ratio:"1:1",size:"1024×1024"},detail:{count:6,min:4,max:10,ratio:"2:3",size:"1024×1536"},end:{count:2,min:1,max:4,ratio:"2:3",size:"1024×1536"}},
+  taobao:{suite:{count:8,min:4,max:12,ratio:"混合",size:"自动适配"},main:{count:4,min:1,max:6,ratio:"1:1",size:"1024×1024"},carousel:{count:6,min:3,max:9,ratio:"1:1",size:"1024×1024"},detail:{count:8,min:4,max:10,ratio:"2:3",size:"1024×1536"},end:{count:2,min:1,max:4,ratio:"2:3",size:"1024×1536"}},
+  tmall:{suite:{count:10,min:4,max:12,ratio:"混合",size:"自动适配"},main:{count:4,min:1,max:6,ratio:"1:1",size:"1024×1024"},carousel:{count:7,min:3,max:9,ratio:"1:1",size:"1024×1024"},detail:{count:8,min:4,max:10,ratio:"2:3",size:"1024×1536"},end:{count:2,min:1,max:4,ratio:"2:3",size:"1024×1536"}},
+  pdd:{suite:{count:8,min:4,max:12,ratio:"混合",size:"自动适配"},main:{count:4,min:1,max:6,ratio:"1:1",size:"1024×1024"},carousel:{count:6,min:3,max:9,ratio:"1:1",size:"1024×1024"},detail:{count:6,min:4,max:10,ratio:"2:3",size:"1024×1536"},end:{count:2,min:1,max:4,ratio:"2:3",size:"1024×1536"}},
+  yhd:{suite:{count:8,min:4,max:12,ratio:"混合",size:"自动适配"},main:{count:3,min:1,max:6,ratio:"1:1",size:"1024×1024"},carousel:{count:6,min:3,max:9,ratio:"1:1",size:"1024×1024"},detail:{count:6,min:4,max:10,ratio:"2:3",size:"1024×1536"},end:{count:2,min:1,max:4,ratio:"2:3",size:"1024×1536"}},
+  amazon:{suite:{count:7,min:4,max:12,ratio:"混合",size:"自动适配"},main:{count:3,min:1,max:6,ratio:"1:1",size:"1024×1024"},carousel:{count:7,min:3,max:9,ratio:"1:1",size:"1024×1024"},detail:{count:6,min:4,max:10,ratio:"3:2",size:"1536×1024"},end:{count:1,min:1,max:4,ratio:"3:2",size:"1536×1024"}},
+  shopee:{suite:{count:9,min:4,max:12,ratio:"混合",size:"自动适配"},main:{count:4,min:1,max:6,ratio:"1:1",size:"1024×1024"},carousel:{count:8,min:3,max:9,ratio:"1:1",size:"1024×1024"},detail:{count:6,min:4,max:10,ratio:"1:1",size:"1024×1024"},end:{count:2,min:1,max:4,ratio:"1:1",size:"1024×1024"}},
+  ebay:{suite:{count:12,min:4,max:12,ratio:"混合",size:"自动适配"},main:{count:3,min:1,max:6,ratio:"1:1",size:"1024×1024"},carousel:{count:12,min:3,max:12,ratio:"1:1",size:"1024×1024"},detail:{count:8,min:4,max:10,ratio:"1:1",size:"1024×1024"},end:{count:2,min:1,max:4,ratio:"1:1",size:"1024×1024"}},
+  aliexpress:{suite:{count:8,min:4,max:12,ratio:"混合",size:"自动适配"},main:{count:5,min:1,max:6,ratio:"1:1",size:"1024×1024"},carousel:{count:8,min:3,max:10,ratio:"1:1",size:"1024×1024"},detail:{count:7,min:4,max:10,ratio:"3:4",size:"1024×1360"},end:{count:2,min:1,max:4,ratio:"3:4",size:"1024×1360"}},
+  "1688":{suite:{count:9,min:4,max:12,ratio:"混合",size:"自动适配"},main:{count:4,min:1,max:6,ratio:"1:1",size:"1024×1024"},carousel:{count:8,min:3,max:10,ratio:"1:1",size:"1024×1024"},detail:{count:8,min:4,max:10,ratio:"4:3",size:"1360×1024"},end:{count:2,min:1,max:4,ratio:"4:3",size:"1360×1024"}},
+  douyin:{suite:{count:8,min:4,max:12,ratio:"混合",size:"自动适配"},main:{count:4,min:1,max:6,ratio:"1:1",size:"1024×1024"},carousel:{count:6,min:3,max:9,ratio:"9:16",size:"720×1280"},detail:{count:8,min:4,max:10,ratio:"9:16",size:"720×1280"},end:{count:2,min:1,max:4,ratio:"9:16",size:"720×1280"}},
+  xiaohongshu:{suite:{count:8,min:4,max:12,ratio:"混合",size:"自动适配"},main:{count:4,min:1,max:6,ratio:"3:4",size:"1024×1360"},carousel:{count:8,min:3,max:10,ratio:"3:4",size:"1024×1360"},detail:{count:8,min:4,max:10,ratio:"3:4",size:"1024×1360"},end:{count:2,min:1,max:4,ratio:"3:4",size:"1024×1360"}},
+  mercadolibre:{suite:{count:8,min:4,max:12,ratio:"混合",size:"自动适配"},main:{count:5,min:1,max:6,ratio:"1:1",size:"1024×1024"},carousel:{count:8,min:3,max:10,ratio:"1:1",size:"1024×1024"},detail:{count:7,min:4,max:10,ratio:"1:1",size:"1024×1024"},end:{count:2,min:1,max:4,ratio:"1:1",size:"1024×1024"}},
+  shein:{suite:{count:8,min:4,max:12,ratio:"混合",size:"自动适配"},main:{count:5,min:1,max:6,ratio:"3:4",size:"1024×1360"},carousel:{count:8,min:3,max:10,ratio:"3:4",size:"1024×1360"},detail:{count:8,min:4,max:10,ratio:"3:4",size:"1024×1360"},end:{count:2,min:1,max:4,ratio:"3:4",size:"1024×1360"}},
+  alibaba:{suite:{count:10,min:4,max:12,ratio:"混合",size:"自动适配"},main:{count:4,min:1,max:6,ratio:"1:1",size:"1024×1024"},carousel:{count:8,min:3,max:10,ratio:"1:1",size:"1024×1024"},detail:{count:8,min:4,max:10,ratio:"4:3",size:"1360×1024"},end:{count:2,min:1,max:4,ratio:"4:3",size:"1360×1024"}}
+};
+
+/* 行 184-191：镜头 ID 表 / 中文名 / 细节组 */
+const SHOTS_BY_KIND = {
+  suite:["main-clean","hero","feature","detail","size","usage","package","end-brand","angle","context","benefit","collection"],
+  main:["main-clean","main-angle","main-flat","main-detail","main-scale","main-pack"],
+  carousel:["hero","feature","detail","size","usage","package","angle","context","benefit","collection","main-pack","end-brand"],
+  detail:["hero","feature","detail","size","usage","benefit","context","package","collection","end-brand"],
+  end:["end-brand","end-service","end-bundle","end-scene"]
+};
+const SHOT_CN = {
+  "main-clean":"标准主图","main-angle":"质感主图","main-flat":"平铺主图","main-detail":"细节主图","main-scale":"比例主图","main-pack":"组合主图",
+  hero:"场景头图",feature:"核心卖点",detail:"材质细节",size:"尺寸规格",usage:"使用方式",package:"包装清单",
+  angle:"多角度图",context:"比例场景",benefit:"效果展示",collection:"系列组合",
+  "end-brand":"品牌尾图","end-service":"服务尾图","end-bundle":"组合尾图","end-scene":"场景尾图"
+};
+const DETAIL_SHOTS = new Set(["detail","size","usage","package","context","benefit","collection"]);
+
+/* 行 192：四步 */
+const STEPS = [{key:"setup",label:"商品与平台"},{key:"styles",label:"视觉方向"},{key:"plan",label:"逐张方案"},{key:"results",label:"生成成果"}];
+/* 行 194：并发上限 */
+const MAX_CONC = 6;
+const RESOLUTIONS = ["1K","2K","4K"];
+
+/* ============================================================================
+   PART 1 · 抄录自 index-Dun_FMYC.js 的规则提示词（逐字，含它自己的缺陷）
+   ============================================================================ */
+
+/* 行 395-396：文本模型 system（vision + 文本共用） */
+const SYS_VISUAL_DIRECTOR = "你是电商视觉总监。只返回合法 JSON，不要 Markdown。所有商品事实、卖点和画面标注必须有产品图或用户说明作为依据，不得编造尺寸、认证、材质等级、价格、产能和功效。视觉定位属于推断，不等于可宣传事实。用户明确要求和商品事实优先，平台风格偏好不能改变商品本身。";
+
+/* 行 46-57：yr —— 商品理解 + 方向规则（5 条） */
+const YR = `先分析商品，再设计视觉方向：
+1. 不止识别大类，还要识别具体款式、轮廓比例、纹理、光泽、接缝/边缘、连接结构、表面处理及可见包装。material、craftsmanship、designStyle 分别描述材质表现、做工和设计语言，并标明来源为用户说明、图中可见或待确认。
+2. qualityTier 是用于拍摄的视觉定位，不是价格、真伪或实际品质鉴定。结合用户明确定位、可见做工和设计细节，选择 premium、mid、mass、uncertain 中一个值；tierRationale 必须给出具体依据和不确定处，confidence 用高/中/低。仅凭拍摄背景、品牌标识、颜色或商品大类不能判为高端。图片只能看出皮革/木纹/金属质感时，不得断言真皮、实木、贵金属或具体工艺。
+3. 用户明确的目标定位优先用于视觉策略，但不改变可核验商品事实。证据不足用 uncertain，保持真实干净，不自动宣称高端。未知尺寸、价格、认证、材质等级、性能和品牌资历不得写入事实或卖点。
+4. uncertainItems 只列出需要用户补充或核验的具体信息，不能把已确认事实重复放入。riskFlags 逐条以 [高]、[中] 或 [低] 开头：高表示会造成事实性误导或严重影响出图，中表示可能影响定位/构图，低表示轻微优化提醒；不要把用户明确的商品定位本身当作风险，单纯材质待确认放入 uncertainItems，不自动判为高风险。只列有依据且与本次方案相关的提醒，没有待确认项或风险时对应数组返回 []，不要照抄示例或凑齐三个等级。
+5. 四个方向都要适合该商品定位，以场景、光线、镜头、色彩区分，不能为追求差异把高端产品改成促销海报。高端以全幅生活方式/使用场景和单幅材质特写为主，用光线、真实空间和做工表达品味，不靠黑金、大理石、豪宅、徽章堆砌。推荐理由必须连接商品证据、目标受众和画面策略。`;
+
+/* 行 58-67：br —— 画面规则（5 条） */
+const BR = `画面规则：
+- 每个镜头只承担一个核心信息。主视觉、使用场景、生活方式和品牌氛围用 full_scene：一个占满画幅的连续摄影场景，统一视点、透视与光线，让产品或真实套装成为视觉中心，背景延伸至画幅边缘，保留自然呼吸感，不为文案硬切分画面。
+- 材质、工艺、细节用 detail：单幅近景/微距呈现一个关键细节，不叠加整体产品小图、放大圆框或多角度缩略图。
+- 只有明确承担规格、清单、步骤或对比说明的镜头用 information：单个主视觉配必要的简洁标注/表格，不用多张产品照片装饰。不知道的参数不编造，改为可核验的结构说明。
+- 默认禁止照片拼贴、九宫格、分屏、画中画、照片墙、悬浮抠图、场景上叠产品照片和把同一产品的多个角度同时摆出。多张参考图是同一商品的观察证据，不是需要全部出现在成果中的素材；真实套装/组合按实际件数整体呈现，不复制商品凑版式。只有用户明确要求时才设计多画面。
+- 一套图用不同景别、场景和细节形成节奏，不把所有卖点塞进每张。full_scene/detail 的画面可全幅延伸并同时有负空间；主体尺寸由实际场景决定，不为了填满画面而失真。画面文字开启时也允许氛围图无字，其余一条短标题、最多一条副标题，不添加额外卖点条、徽章和促销贴纸。`;
+
+/* 行 67-69：Rs(t) */
+function Rs(summary){
+  return [
+    `商品分析（定位与推测只指导摄影，不直接作为广告事实）：${JSON.stringify(summary)}。`,
+    BR,
+    summary.qualityTier === "premium"
+      ? "高端视觉以全幅场景和单幅特写为主。生活方式与使用场景必须 full_scene，避免信息海报式排版；通过材质层次、光影和克制道具表现品味，不能通过改变商品做工来营造高端感。平台的信息密度偏好不能覆盖商品定位。"
+      : "按商品定位选择真实、适度的场景与道具。定位待确认时保持干净克制，不把未知材质或定位推测写成高端卖点。"
+  ].join("\n");
+}
+
+/* 行 70-72：Tn —— 单镜头 JSON 契约 */
+const TN_SCHEMA = '{"shotId":"镜头 ID","name":"镜头名","visualMode":"full_scene","scene":"场景","action":"动作或静态状态","camera":"景别/视点/镜头","composition":"构图与主体尺度","textEnabled":true,"headline":"短标题；无字时为空字符串","subheadline":"可为空字符串","layout":"全幅画面、文字位置及留白安排"}';
+
+/* 行 393-395：Xt() —— 参考图分工 */
+function Xt(prodCount, styleCount, useStyle){
+  return `参考图分工：前 ${prodCount} 张为产品图，第一张确定商品，其余仅补充同一商品的角度、材质和结构，不代表要复制出多个商品。${useStyle ? `后 ${styleCount} 张为风格参考，只参考色彩、光线和氛围，不复制其中的商品、文字、拼贴排版或画幅比例。` : "没有风格参考图。"}保持实际商品/套装的外观、数量、颜色、纹理和结构；未确认的材质与工艺不升级、不替换。`;
+}
+
+/* 行 36-37：Lt(t,n) —— 文字控制 */
+function Lt(lang, enabled = true){
+  if (lang === "none" || !enabled){
+    return "不要生成任何营销文案、标题、标注或文字图形；保留原商品上可核验的标识，不因其他画面描述添加文字。";
+  }
+  return `新增画面文字只使用${LANG_CN[lang]}，其他语言的文案须自然翻译为该语言；只排版本张指定的文案，使用支持该语言的清晰字体并为长词预留空间，不添加额外卖点，不遮盖产品或添加照片拼块。${lang === "ar" ? "阿拉伯语从右向左排版，字母正确连写，数字和标点方向正确。" : ""}`;
+}
+
+/* 行 38-45：We(t) —— 本张画面描述（5 段 + 文字段） */
+function We(p){
+  if (p.promptSource === "manual" && !p.promptStale && p.scenePrompt && p.scenePrompt.trim()) return p.scenePrompt;
+  return [
+    `画面形式：${MODE_CN[p.visualMode || "full_scene"]}；镜头：${p.name}。`,
+    `场景：${p.scene || ""}
+动作：${p.action || ""}
+镜头语言：${p.camera || ""}
+构图：${p.composition || ""}
+版式：${p.layout || "连续完整画面，克制留白"}`,
+    p.textEnabled === false ? "本张不添加画面文字。" : `标题：“${p.headline || ""}”${p.subheadline ? `；副标题：“${p.subheadline}”` : ""}。文字放在自然留白内。`
+  ].join("\n");
+}
+
+/* 行 35：dt(t,n,r) —— 本张是否允许有字（amazon 主图/尺寸图强制无字） */
+function textAllowed(plan, platform, lang){
+  if (lang === "none") return false;
+  if (platform === "amazon" && (String(plan.shotId || "").startsWith("main-") || plan.shotId === "size")) return false;
+  return true;
+}
+
+/* ============================================================================
+   PART 2 · 比例换算（抄自行 94 / at() / Ir()）
+   ============================================================================ */
+function ratioAt(idx, shotId){
+  const cfg = SHOTCFG[S.platform][S.kind];
+  if (S.kind !== "suite" || cfg.ratio !== "混合") return cfg.ratio;
+  const grp = String(shotId || "").startsWith("end-") ? SHOTCFG[S.platform].end
+            : (shotId && DETAIL_SHOTS.has(shotId)) ? SHOTCFG[S.platform].detail
+            : SHOTCFG[S.platform].main;
+  const r = grp.ratio;
+  return r === "混合" ? ["1:1","2:3","4:3"][idx % 3] : r;
+}
+const SIZE_BY_RATIO = {"1:1":"1024×1024","2:3":"1024×1536","3:2":"1536×1024","3:4":"1024×1360","4:3":"1360×1024","9:16":"720×1280"};
+function sizeOf(ratio, resolution){
+  const base = SIZE_BY_RATIO[ratio] || PLATFORMS[S.platform].size;
+  if (resolution === "1K") return base;
+  const k = resolution === "2K" ? 2 : 4;
+  return base.split("×").map(n=>Number(n)*k).join("×");
+}
+
+/* ============================================================================
+   PART 3 · 状态（对照 up8ai 行 72-77 的 vr）
+   ============================================================================ */
+const S = {
+  step:"setup",
+  platform:"jd", kind:"suite", resolution:"1K", concurrency:6,
+  selectedShotIds:["main-clean","hero","feature","detail","size","usage","package","end-brand"],
+  creative:"", artworkLanguage:"zh", useStyleReferences:false,
+  products:[], styleReferences:[],
+  styles:[], selectedStyle:null, autoSelectedStyle:false, autoSelectionReason:"",
+  plannerSummary:{}, plannerError:"", plannerStatus:"model",
+  plans:[], results:[], busy:false, progress:0, progressLabel:"",
+  priorStyles:[], styleAttempt:0,
+  promptEdit:{}   /* 全部 Prompt 弹窗里的草稿 */
+};
+
+/* ============================================================================
+   PART 4 · 渠道配置（我们自己的改造点）
+   ============================================================================ */
+const CFG_KEY = "wb2_cfg";
+const PRESETS = {
+  dashscope:{tBase:"https://dashscope.aliyuncs.com/compatible-mode/v1", tModel:"qwen-vl-max"},
+  zhipu:{tBase:"https://open.bigmodel.cn/api/paas/v4", tModel:"glm-4.6v"}
+};
+/* 左侧「图片模型」下拉里可直选的常用生图模型名。
+   ⭐ 前 6 个是阿里百炼原生的，用预置的 dashscope key 实测可用（2026-09-25）。
+   注意：这里只是"名字候选"，能不能调通取决于「⚙ 渠道配置」里的协议 / Base URL / Key 支不支持它。 */
+const IMG_MODEL_PRESETS = [
+  /* 阿里百炼原生（预置 dashscope key 实测可用，2026-09-25） */
+  "qwen-image-edit-max",
+  "qwen-image-edit-plus",
+  "qwen-image-3.0",
+  "qwen-image-2.0-pro",
+  "wan2.7-image-pro",
+  "z-image-turbo",
+  /* ⭐ 尚AI(up8ai) 中继 · 2026-09-26 实测拉取的真实模型名（共 65 个模型） */
+  "gpt-image-2",
+  "gpt-image-2-high",
+  "gpt-image-2-cf",
+  "gpt-image-2-n",
+  "gpt-image-2.5-n",
+  "gpt-image-2.5-flare",
+  "gpt-image-2.5-sunburst",
+  "gpt-image-2.5-cf",
+  "gpt-image-2.5-flare-n",
+  "gpt-image-2.5-sunburst-n",
+  "gemini-3-pro-image-preview",
+  "gemini-3.1-flash-image-preview",
+  "grok-imagine-image",
+  "grok-imagine-image-2.0",
+  "grok-imagine-image-quality"
+];
+/* 预置配置（默认留空，需自行填写）
+   在界面「渠道配置」里填自己的 Base URL / 模型名 / API Key，
+   配置只保存在本机浏览器 localStorage，不会上传任何服务器。 */
+const BAKED = {
+  text:{base:"https://dashscope.aliyuncs.com/compatible-mode/v1", model:"qwen-vl-max",
+        key:""},
+  image:{format:"dashscope", base:"", model:"qwen-image-edit-max", key:"", autoSize:true}
+};
+let CFG = JSON.parse(JSON.stringify(BAKED));
+/* 合并口径：已保存的优先，但**空值不覆盖预置**（避免手滑清空后整条链路跑不起来） */
+function loadCfg(){
+  try{
+    const raw = localStorage.getItem(CFG_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    ["text","image"].forEach(k=>{
+      if (!saved || !saved[k]) return;
+      Object.keys(saved[k]).forEach(f=>{
+        const v = saved[k][f];
+        if (v === "" || v === null || v === undefined) return;
+        CFG[k][f] = v;
+      });
+    });
+  }catch(e){}
+}
+function saveCfg(){ try{ localStorage.setItem(CFG_KEY, JSON.stringify(CFG)); }catch(e){ toast("配置保存失败：本地存储不可用"); } }
+function hasText(){ return !!(CFG.text.base && CFG.text.model); }
+/* dashscope 原生格式：base 可留空（自动用官方域名），key 可复用文本模型那把 —— 省得同一把 key 填两遍 */
+function imgBase(){ const c = CFG.image; return c.base || (c.format === "dashscope" ? "https://dashscope.aliyuncs.com" : ""); }
+function imgKey(){ const c = CFG.image; return c.key || (c.format === "dashscope" ? CFG.text.key : ""); }
+function hasImage(){ return !!(CFG.image.model && imgBase()); }
+
+/* ---- 调用记录（开发透视） ---- */
+let LOG = [], SEQ = 0;
+const DEV = {on:false, tab:"rules"};
+function logCall(rec){ LOG.push(rec); if (DEV.on && DEV.tab === "calls") renderDev(); }
+function exportLog(){
+  const md = ["# 参照组工作台 · 本轮内部逻辑存档","",
+    "- 平台：" + PLATFORMS[S.platform].label + "　类别：" + kindLabel() + "　比例：" + SHOTCFG[S.platform][S.kind].ratio + "　尺寸：" + SHOTCFG[S.platform][S.kind].size,
+    "- 镜头：" + currentShots().map(x=>x.name).join(" / "),
+    "- 文本模型：" + CFG.text.model + "　生图模型：" + CFG.image.model, ""];
+  LOG.forEach((r,i)=>{
+    md.push("", "---", "", "## 调用 " + r.id + " · " + r.fn + " · " + (r.model || "-") + " · " + r.nImg + " 张图 · " + (r.ms || "?") + "ms", "");
+    if (r.imgs && r.imgs.length){
+      md.push("**随请求发出的图**", "");
+      r.imgs.forEach(x => md.push("- " + x.kind));
+      md.push("");
+    }
+    if (r.sys) md.push("### System", "", "```", r.sys, "```", "");
+    if (r.user) md.push("### User", "", "```", r.user, "```", "");
+    md.push("### 返回（清洗前 raw）", "", "```json", r.raw || "", "```");
+  });
+  downloadText("参照组内部逻辑_" + tsName() + ".md", md.join("\n"), "text/markdown");
+  toast("已导出本轮逻辑 md");
+}
+
+/* ============================================================================
+   PART 5 · API 层
+   ============================================================================ */
+function apiErr(e){ return (e && e.message) || String(e); }
+
+async function callChat(messages, meta){
+  const cfg = CFG.text;
+  if (!hasText()) throw new Error("请先在「⚙ 渠道配置」里填文本模型");
+  const rec = {id:"C"+(++SEQ), fn:(meta&&meta.fn)||"文本模型", model:cfg.model, nImg:(meta&&meta.imgs?meta.imgs.length:0),
+               imgs:(meta&&meta.imgs)||[], sys:"", user:"", raw:"", t0:Date.now()};
+  const s = messages.find(m=>m.role === "system");
+  const u = messages.find(m=>m.role === "user");
+  rec.sys = typeof (s&&s.content) === "string" ? s.content : (s ? JSON.stringify(s.content) : "");
+  rec.user = typeof (u&&u.content) === "string" ? u.content : (u ? JSON.stringify(u.content) : "");
+  try{
+    const res = await fetch(cfg.base.replace(/\/+$/,"") + "/chat/completions", {
+      method:"POST",
+      headers:{"Content-Type":"application/json", "Authorization":"Bearer " + cfg.key},
+      body: JSON.stringify({model:cfg.model, messages, max_tokens:4096, temperature:0.7})
+    });
+    const txt = await res.text();
+    rec.raw = txt; rec.ms = Date.now() - rec.t0;
+    if (!res.ok) throw new Error("HTTP " + res.status + "：" + txt.slice(0,300));
+    let json; try{ json = JSON.parse(txt); }catch(e){ throw new Error("返回不是 JSON：" + txt.slice(0,200)); }
+    const content = json.choices && json.choices[0] && json.choices[0].message && json.choices[0].message.content;
+    if (!content) throw new Error("模型没有返回可解析的文本：" + txt.slice(0,200));
+    logCall(rec);
+    return content;
+  }catch(e){
+    rec.raw = rec.raw || ("❌ " + apiErr(e)); rec.ms = Date.now() - rec.t0;
+    logCall(rec);
+    throw e;
+  }
+}
+
+async function callImage(prompt, imageDataUrls, ratio, resolution){
+  const cfg = CFG.image;
+  if (!hasImage()) throw new Error("请先在「⚙ 渠道配置」里填生图模型");
+  const rec = {id:"I"+(++SEQ), fn:"生图模型", model:cfg.model, nImg:imageDataUrls.length,
+               imgs:imageDataUrls.map((src,i)=>({kind: i < S.products.length ? (i===0?"产品图（主体）":"产品图") : "风格参考图", src})),
+               sys:"", user:prompt, raw:"", t0:Date.now()};
+  const size = cfg.autoSize ? sizeOf(ratio, resolution).replace("×","x") : "";
+  try{
+    let url, data;
+    if (cfg.format === "gemini"){
+      const parts = [{text:prompt}];
+      for (const d of imageDataUrls){
+        const m = /^data:([^;]+);base64,(.*)$/.exec(d);
+        if (m) parts.push({inline_data:{mime_type:m[1], data:m[2]}});
+      }
+      url = cfg.base.replace(/\/+$/,"") + "/models/" + cfg.model + ":generateContent";
+      const body = {contents:[{role:"user", parts}]};
+      if (size){ const [w,h] = size.split("x").map(Number); body.generationConfig = {responseModalities:["IMAGE"], imageConfig:{aspectRatio:ratio, imageSize:resolution}}; }
+      data = await postJSON(url, body, cfg.key);
+      const out = ((data.candidates||[]).flatMap(c=>(c.content&&c.content.parts)||[]))
+        .map(p=>p.inlineData||p.inline_data).filter(Boolean)
+        .map(img=>`data:${img.mimeType||img.mime_type||"image/png"};base64,${img.data}`);
+      rec.raw = JSON.stringify({candidates:data.candidates?data.candidates.length:0, images:out.length});
+      rec.ms = Date.now() - rec.t0; logCall(rec);
+      if (!out.length) throw new Error("Gemini 接口没有返回图片");
+      return out[0];
+    }
+    /* 阿里百炼 · 原生多模态：图生图 / 文生图都走同一条
+       实测（2026-09-25）：带参考图 → qwen-image-edit-max 200；无参考图 → qwen-image-3.0 200。
+       size 必须写成 "1024*1024"（用 x 会被 400 InvalidParameter）；模型不认 size 时自动去掉重试一次。 */
+    if (cfg.format === "dashscope"){
+      const content = [];
+      for (const d of imageDataUrls) content.push({image:d});
+      content.push({text: prompt});
+      url = imgBase().replace(/\/+$/,"") + "/api/v1/services/aigc/multimodal-generation/generation";
+      const mk = (withSize)=>{
+        const p = {watermark:false};
+        if (withSize && cfg.autoSize && size) p.size = sizeOf(ratio, resolution).replace("×","*");
+        return {model:cfg.model, input:{messages:[{role:"user", content}]}, parameters:p};
+      };
+      try{
+        data = await postJSON(url, mk(true), imgKey());
+      }catch(e){
+        if (/size/i.test(apiErr(e))) data = await postJSON(url, mk(false), imgKey());
+        else throw e;
+      }
+      rec.raw = JSON.stringify(data).slice(0,4000);
+      const out = (((data.output||{}).choices||[]).flatMap(c=>((c.message||{}).content)||[]))
+        .map(p=>p.image).filter(Boolean);
+      if (!out.length) throw new Error("dashscope 没返回图片：" + rec.raw.slice(0,200));
+      rec.ms = Date.now() - rec.t0; logCall(rec);
+      return out[0];
+    }
+    /* OpenAI 兼容：有参考图走 edits，无参考图走 generations —— 抄自 app.js:599-630 */
+    if (imageDataUrls.length === 0){
+      url = cfg.base.replace(/\/+$/,"") + "/images/generations";
+      const body = {model:cfg.model, prompt, n:1, response_format:"b64_json"};
+      if (size) body.size = size;
+      data = await postJSON(url, body, cfg.key);
+    }else{
+      url = cfg.base.replace(/\/+$/,"") + "/images/edits";
+      const form = new FormData();
+      form.set("model", cfg.model);
+      form.set("prompt", prompt);
+      form.set("n", "1");
+      form.set("response_format", "b64_json");
+      if (size) form.set("size", size);
+      for (let i=0;i<imageDataUrls.length;i++){
+        const blob = await (await fetch(imageDataUrls[i])).blob();
+        form.append("image", blob, "ref" + i + ".png");
+      }
+      const res = await fetch(url, {method:"POST", headers:{Authorization:"Bearer " + cfg.key}, body:form});
+      const txt = await res.text();
+      rec.raw = txt; rec.ms = Date.now() - rec.t0;
+      if (!res.ok){ logCall(rec); throw new Error("HTTP " + res.status + "：" + txt.slice(0,300)); }
+      try{ data = JSON.parse(txt); }catch(e){ logCall(rec); throw new Error("返回不是 JSON：" + txt.slice(0,200)); }
+    }
+    rec.raw = rec.raw || JSON.stringify(data).slice(0,4000);
+    rec.ms = Date.now() - rec.t0; logCall(rec);
+    const out = (data.data||[]).map(it=> it.b64_json ? "data:image/png;base64," + it.b64_json : it.url).filter(Boolean);
+    if (!out.length) throw new Error("接口没有返回图片");
+    return out[0];
+  }catch(e){
+    rec.raw = rec.raw || ("❌ " + apiErr(e)); rec.ms = Date.now() - rec.t0;
+    logCall(rec);
+    throw e;
+  }
+}
+async function postJSON(url, body, key){
+  const res = await fetch(url, {method:"POST", headers:{"Content-Type":"application/json", Authorization:"Bearer " + key}, body:JSON.stringify(body)});
+  const txt = await res.text();
+  if (!res.ok) throw new Error("HTTP " + res.status + "：" + txt.slice(0,300));
+  try{ return JSON.parse(txt); }catch(e){ throw new Error("返回不是 JSON：" + txt.slice(0,200)); }
+}
+
+/* ============================================================================
+   PART 6 · 业务三步（对照行 403-445）
+   ============================================================================ */
+function currentShots(){
+  const cfg = SHOTCFG[S.platform][S.kind];
+  const all = SHOTS_BY_KIND[S.kind].map((id,i)=>({id, name: PLATFORMS[S.platform].shots[i] || SHOT_CN[id] || id}));
+  const n = Math.max(cfg.min, Math.min(cfg.max, all.length));
+  return all.slice(0, Math.max(n, Math.min(all.length, S.selectedShotIds.length)));
+}
+function kindLabel(){ return (KINDS.find(k=>k.value===S.kind)||{}).label || "套图"; }
+function selectedShots(){
+  const all = currentShots();
+  const picked = all.filter(x=>S.selectedShotIds.includes(x.id));
+  return picked.length ? picked : all;
+}
+function imgDataUrls(){ return S.products.concat(S.useStyleReferences ? S.styleReferences : []); }
+
+/* ---- 第一步：商品理解 + 4 个视觉方向（行 403-424） ---- */
+async function analyze(direct){
+  if (!S.products.length){ toast("请先上传产品图"); return; }
+  if (S.busy) return;
+  S.busy = true; S.step = "styles"; S.styles = []; S.selectedStyle = null; S.plans = []; S.results = [];
+  S.plannerError = ""; S.plannerStatus = "model"; S.progressLabel = "正在理解产品图、用户需求和平台策略，请等待…";
+  S.styleAttempt = direct ? S.styleAttempt + 1 : S.styleAttempt;
+  render();
+  const P = PLATFORMS[S.platform];
+  const avoid = (direct && S.priorStyles.length)
+    ? `上一轮方向为：${S.priorStyles.map(s=>`${s.name}（${s.positioning}）`).join("、")}。本轮必须明显避开这些方向，尝试新的视觉语言。`
+    : "";
+  const user = [
+    `平台：${P.label}；平台偏好：${P.hint}；出图类别：${kindLabel()}；文字语言：${LANG_CN[S.artworkLanguage]}；用户创意：${S.creative || "无"}。${avoid}`,
+    Lt(S.artworkLanguage),
+    Xt(S.products.length, S.styleReferences.length, S.useStyleReferences),
+    YR,
+    `先返回商品分析，再给出 4 个适合该商品定位且互不重复的方向。${direct
+      ? "当前为直出成果，必须返回 recommendedStyleId 与 recommendedReason，优先选择能表现商品材质、款式与定位的方向，再适配平台。"
+      : "可以返回推荐方向和理由。"}`,
+    '格式为 {"productProfile":{"category":"商品类别","productType":"具体类型","qualityTier":"uncertain","tierRationale":"具体证据与不确定处","material":"材质表现与依据来源","craftsmanship":"做工细节与依据来源","designStyle":"款式、轮廓和设计语言","confidence":"低","intendedUse":["..."],"allowedScenes":["..."],"forbiddenScenes":["..."],"uncertainItems":["需要用户补充或核验的具体信息"]},"facts":"仅列出可核验事实","riskFlags":["[高] 会导致事实性误导或严重影响出图的风险","[中] 可能影响定位或构图的风险","[低] 可选的优化提醒"],"styles":[{"id":"...","name":"...","positioning":"...","keywords":["..."],"rationale":"与商品定位、材质、款式的对应关系","mood":"#hex","palette":["..."],"lighting":"...","camera":"...","composition":"...","typography":"...","platformFit":"..."}],"recommendedStyleId":"最合适方案的 ID","recommendedReason":"选择理由"}。uncertainItems 只放待补充/待核验的信息；riskFlags 必须逐条以 [高]、[中] 或 [低] 开头，按对商品事实、定位和生成结果的影响分级。示例中的枚举按分析填写，不要全部使用 uncertain。'
+  ].join("\n");
+
+  const messages = [
+    {role:"system", content: SYS_VISUAL_DIRECTOR},
+    {role:"user", content:[
+      {type:"text", text:user},
+      ...S.products.map(p=>({type:"image_url", image_url:{url:p}})),
+      ...(S.useStyleReferences ? S.styleReferences.map(p=>({type:"image_url", image_url:{url:p}})) : [])
+    ]}
+  ];
+  try{
+    const txt = await callChat(messages, {fn:"视觉方向 · 商品理解 + 4 个方向", imgs:imgDataUrls().map((src,i)=>({kind: i < S.products.length ? (i===0?"产品图（主体）":"产品图") : "风格参考图", src}))});
+    const j = parseStyle(txt, direct);
+    S.styles = j.styles;
+    S.plannerSummary = Object.assign({}, j.productProfile, {facts:(j.facts||"").trim(), riskFlags:j.riskFlags||[]});
+    S.priorStyles = j.styles;
+    S.plannerError = ""; S.plannerStatus = "model";
+    S.progressLabel = direct ? "平台已完成商品理解，正在选择最适合的视觉方向…" : "已完成产品理解，请选择视觉方向";
+    S.busy = false; render();
+    if (direct){
+      const pick = S.styles.find(x=>x.id === j.recommendedStyleId) || S.styles[0];
+      await plan(null, pick, j.recommendedReason || `结合${P.label}的平台定位、商品事实和用户要求综合选择`);
+    }
+  }catch(e){
+    S.busy = false; S.styles = []; S.plannerStatus = "failed"; S.plannerError = apiErr(e);
+    S.progressLabel = "产品理解未完成，可重试"; render();
+  }
+}
+
+/* ---- 第二步：逐张方案（行 425-439） ---- */
+async function plan(planIdx, styleArg, autoReason){
+  const style = styleArg || S.selectedStyle;
+  if (!style){ toast("请先选一个视觉方向"); return; }
+  S.selectedStyle = style;
+  S.autoSelectedStyle = !!autoReason; S.autoSelectionReason = autoReason || "";
+  if (S.busy) return;
+  S.busy = true; S.step = "plan"; S.plans = []; S.progressLabel = "正在编排逐张方案，请等待…"; render();
+
+  const P = PLATFORMS[S.platform];
+  const shots = selectedShots();
+  const user = [
+    `平台：${P.label}；受众：${P.audience}；出图类别：${kindLabel()}；选定风格的完整要求：${JSON.stringify(style)}。`,
+    Rs(S.plannerSummary),
+    S.plannerSummary.qualityTier === "premium"
+      ? "套图节奏：除用户明确选定的信息说明镜头外，至少三分之二使用 full_scene/detail，优先安排沉浸式生活场景、使用场景和能证明做工的单幅细节。保留所选镜头用途，不为凑比例改掉规格或对比任务。"
+      : "",
+    Xt(S.products.length, S.styleReferences.length, S.useStyleReferences),
+    `镜头列表（保留 ID、数量、用途和比例）：${shots.map((s,i)=>`${s.id}：${s.name}，比例 ${ratioAt(i, s.id)}`).join("；")}。用户创意：${S.creative || "无"}。`,
+    `${Lt(S.artworkLanguage)}${S.artworkLanguage === "none" ? "全部 textEnabled=false，headline 和 subheadline 为空字符串。" : "headline 和 subheadline 必须使用所选语言，氛围镜头可 textEnabled=false；场景与镜头描述保持中文。"}平台要求无字的主图必须无字。`,
+    `请为每个镜头输出一条方案，visualMode 只能选 full_scene、detail、information，遵循画面规则。输出前检查场景与商品用途/定位、卖点事实、主体数量、全幅构图和文字密度，发现冲突先修正。格式为 {"shotPlans":[${TN_SCHEMA}]}，数量必须为 ${shots.length}。`
+  ].join("\n");
+
+  try{
+    const txt = await callChat([{role:"system", content:SYS_VISUAL_DIRECTOR},{role:"user", content:user}], {fn:"逐张方案 · 写提示词"});
+    const j = parsePlans(txt, shots);
+    S.plans = shots.map((s,i)=>{
+      const hit = j.shotPlans.find(x=>x.shotId === s.id) || j.shotPlans[i] || {};
+      const p = Object.assign({}, hit, {shotId:s.id, id: S.platform + "-" + s.id, name: hit.name || s.name, promptSource:"generated", promptStale:false});
+      return buildPlan(p, i, style);
+    });
+    S.plannerError = ""; S.plannerStatus = "model"; S.progressLabel = "逐张方案已准备完成";
+    S.busy = false; render();
+  }catch(e){
+    S.busy = false; S.plans = []; S.plannerStatus = "failed"; S.plannerError = apiErr(e);
+    S.progressLabel = "逐张方案未完成，可重试"; render();
+  }
+}
+
+/* ---- 行 20-25：qe() —— 单张生图 prompt 组装 ---- */
+function buildPlan(p, idx, style){
+  const ratio = ratioAt(idx, p.shotId);
+  const allow = textAllowed(p, S.platform, S.artworkLanguage) && p.textEnabled !== false;
+  const withText = Object.assign({}, p, {textEnabled: allow});
+  const scene = We(withText);                    /* 本张画面 */
+  const shared = [                               /* 公共要求 */
+    `只生成当前镜头的一张独立商品图，用于${PLATFORMS[S.platform].label}${kindLabel()}；画布比例 ${ratio}，不得把整套方案合成一张拼图。`,
+    Rs(S.plannerSummary),
+    `视觉风格完整要求：${JSON.stringify(style)}。`,
+    `平台偏好：${PLATFORMS[S.platform].hint}，在商品定位和当前画面规则内适配。${S.creative ? `用户要求：${S.creative}。` : ""}`,
+    Xt(S.products.length, S.styleReferences.length, S.useStyleReferences),
+    `文字控制（优先于本张描述中的文字要求）：${Lt(S.artworkLanguage, allow)}`
+  ].join("\n");
+  return Object.assign({}, p, {textEnabled: allow, scenePrompt:scene, sharedPrompt:shared, ratio,
+    prompt:`本张画面：\n${scene}\n\n公共要求：\n${shared}`});
+}
+
+/* ---- 第三步：逐张出图（行 25-26；并发池，抄 Rr=6） ---- */
+async function generateAll(){
+  if (!S.plans.length) return;
+  if (!hasImage()){ toast("请先在「⚙ 渠道配置」里填生图模型"); return; }
+  S.step = "generating"; S.busy = true; S.progress = 0;
+  S.results = S.plans.map((p,i)=>({id:"r"+i+"-"+Date.now(), plan:p, ratio:ratioAt(i,p.shotId), status:"pending", url:"", error:"", variants:[], activeVariantId:"", textEnabled:p.textEnabled, editing:false}));
+  render();
+  const refs = imgDataUrls();
+  let cursor = 0, done = 0;
+  const worker = async () => {
+    while (cursor < S.results.length){
+      const i = cursor++;
+      const r = S.results[i];
+      if (r.status === "success"){ done++; continue; }
+      r.status = "running"; r.error = "";
+      S.progressLabel = `正在生成 ${i+1}/${S.results.length} · ${r.plan.name}`;
+      render();
+      try{
+        const url = await callImage(r.plan.prompt, refs, r.ratio, S.resolution);
+        commitResult(r, url, r.plan, true);
+        r.status = "success";
+      }catch(e){
+        r.status = "failed"; r.error = apiErr(e);
+      }
+      done++; S.progress = Math.round(done / S.results.length * 100);
+      render();
+    }
+  };
+  const n = Math.max(1, Math.min(MAX_CONC, S.concurrency));
+  await Promise.all(Array.from({length:n}, worker));
+  S.busy = false; S.step = "results"; S.progressLabel = "生成完成"; render();
+}
+
+function commitResult(r, url, plan, resetVariants){
+  const v = {id:"v"+Date.now()+"-"+Math.floor(Math.random()*1e4), url, prompt:plan.prompt};
+  if (resetVariants || !r.variants || !r.variants.length){ r.variants = [v]; }
+  else { r.variants = r.variants.concat([v]); }
+  r.activeVariantId = v.id; r.url = url; r.plan = plan;
+}
+
+/* 单张重做 / 改词重做（行 25-26 的 Is） */
+async function redoOne(idx, newPrompt){
+  const r = S.results[idx]; if (!r || r.editing) return;
+  const plan = Object.assign({}, r.plan);
+  if (newPrompt != null && newPrompt.trim()){
+    plan.scenePrompt = newPrompt.trim(); plan.promptSource = "manual"; plan.promptStale = false;
+    plan.prompt = buildPlan(plan, idx, S.selectedStyle).prompt;
+  }
+  if (plan.promptSource !== "manual") plan.prompt = buildPlan(plan, idx, S.selectedStyle).prompt;
+  r.editing = true; render();
+  try{
+    const url = await callImage(plan.prompt, imgDataUrls(), r.ratio, S.resolution);
+    commitResult(r, url, plan, false);
+    toast("已重做，旧成果仍可切换");
+  }catch(e){ toast("重做失败：" + apiErr(e)); }
+  r.editing = false; render();
+}
+
+/* 去字 / 显示文字（行 25-26 的 Is）：重出图 */
+async function toggleText(idx, show){
+  const r = S.results[idx]; if (!r || r.editing) return;
+  const plan = Object.assign({}, r.plan, {textEnabled: !!show, headline: show ? (r.plan.headline || "") : (r.plan.headline || "")});
+  if (show && !String(plan.headline || "").trim()){ toast("请先填写卖点文字，再点击应用"); return; }
+  plan.prompt = buildPlan(plan, idx, S.selectedStyle).prompt;
+  r.editing = true; render();
+  try{
+    const url = await callImage(plan.prompt, imgDataUrls(), r.ratio, S.resolution);
+    commitResult(r, url, plan, false);
+  }catch(e){ toast("文字更新失败：" + apiErr(e)); }
+  r.editing = false; render();
+}
+
+/* ============================================================================
+   PART 7 · JSON 解析 + 校验（对照行 102-125）
+   ============================================================================ */
+function extractJSON(txt){
+  let t = String(txt||"").replace(/^\uFEFF/,"").trim()
+    .replace(/^```(?:json|jsonc|javascript)?\s*/i,"").replace(/\s*```\s*$/,"").trim();
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a >= 0 && b > a) t = t.slice(a, b+1);
+  return JSON.parse(t);
+}
+function parseStyle(txt, direct){
+  const j = extractJSON(txt);
+  if (!Array.isArray(j.styles) || j.styles.length !== 4) throw new Error("视觉方向必须恰好返回 4 条");
+  const ids = new Set();
+  const styles = j.styles.map((s,i)=>{
+    if (!s || typeof s !== "object") throw new Error(`第 ${i+1} 条视觉方向不是有效对象`);
+    const id = s.id || ("style-"+i);
+    if (ids.has(id)) throw new Error("视觉方向 ID 不能重复");
+    ids.add(id);
+    return Object.assign({}, s, {
+      id, name: s.name || `方向 ${i+1}`, positioning: s.positioning || "平台适配视觉方向",
+      keywords: Array.isArray(s.keywords) ? s.keywords : [], rationale: s.rationale || "",
+      mood: s.mood || "#f4efe8", palette: Array.isArray(s.palette) ? s.palette : [],
+      lighting: s.lighting || "", camera: s.camera || "", composition: s.composition || "",
+      typography: s.typography || "", platformFit: s.platformFit || ""
+    });
+  });
+  const risks = Array.isArray(j.riskFlags) ? j.riskFlags : [];
+  if (risks.some(k=>!/^\s*\[(高|中|低)\]\s*\S/.test(k))) throw new Error("风险提示必须以 [高]、[中] 或 [低] 开头并包含具体说明，无风险时返回空数组");
+  const recId = j.recommendedStyleId || "";
+  if (recId && !ids.has(recId)) throw new Error("推荐视觉方向 ID 必须来自返回的视觉方向");
+  if (direct && (!recId || !String(j.recommendedReason||"").trim())) throw new Error("直出流程必须返回推荐视觉方向和选择理由");
+  return {styles, productProfile: j.productProfile || {}, facts: j.facts || "", riskFlags: risks,
+          recommendedStyleId: recId, recommendedReason: j.recommendedReason || ""};
+}
+function parsePlans(txt, shots){
+  const j = extractJSON(txt);
+  if (!Array.isArray(j.shotPlans) || j.shotPlans.length !== shots.length) throw new Error(`逐张方案必须返回 ${shots.length} 条`);
+  const seen = new Set();
+  j.shotPlans.forEach((p,i)=>{
+    if (!p || typeof p !== "object") throw new Error(`第 ${i+1} 条逐张方案不是有效对象`);
+    const id = p.shotId || shots[i].id;
+    if (seen.has(id)) throw new Error("逐张方案 shotId 不能重复");
+    seen.add(id);
+    const vm = p.visualMode;
+    if (vm && ["full_scene","detail","information"].indexOf(vm) < 0) throw new Error("画面形式必须是 full_scene、detail 或 information");
+    if (typeof p.textEnabled !== "boolean") p.textEnabled = true;
+  });
+  if (shots.some(s=>!seen.has(s.id))) throw new Error("逐张方案 shotId 与当前镜头集合不一致");
+  return j;
+}
+
+/* ============================================================================
+   PART 8 · 渲染
+   ============================================================================ */
+const $ = s=>document.querySelector(s);
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function toast(msg){
+  const d = document.createElement("div"); d.className = "toast"; d.textContent = msg;
+  $("#toasts").appendChild(d); setTimeout(()=>d.remove(), 3600);
+}
+function tsName(){ const d = new Date(); const p = n=>String(n).padStart(2,"0");
+  return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"-"+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds()); }
+function downloadText(name, text, mime){
+  const b = new Blob([text], {type:(mime||"text/plain")+";charset=utf-8"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = name; a.click();
+}
+function downloadUrl(url, name){
+  const a = document.createElement("a"); a.href = url; a.download = name || ("image-" + tsName()); a.click();
+}
+
+/* ---- 左侧面板 ---- */
+function renderPanel(){
+  $("#platBadge").textContent = PLATFORMS[S.platform].label;
+  $("#platSel").innerHTML = Object.entries(PLATFORMS).map(([k,v])=>`<option value="${k}"${k===S.platform?" selected":""}>${esc(v.label)}</option>`).join("");
+  $("#kindSel").innerHTML = KINDS.map(k=>`<option value="${k.value}"${k.value===S.kind?" selected":""}>${esc(k.label)}</option>`).join("");
+  $("#langSel").innerHTML = LANGS.map(l=>`<option value="${l.value}"${l.value===S.artworkLanguage?" selected":""}>${esc(l.label)}</option>`).join("");
+  $("#resSel").innerHTML = RESOLUTIONS.map(r=>`<option${r===S.resolution?" selected":""}>${r}</option>`).join("");
+  $("#concSel").innerHTML = [1,2,3,4,5,6].map(n=>`<option value="${n}"${n===S.concurrency?" selected":""}>${n}并发</option>`).join("");
+  /* 图片模型：左侧就能直接切；它写回 CFG.image.model，和「⚙ 渠道配置」里的是同一个值 */
+  {
+    let cur = CFG.image.model || "";
+    const list = IMG_MODEL_PRESETS.slice();
+    if (cur && list.indexOf(cur) < 0) list.unshift(cur);
+    if (!cur && list.length) cur = list[0];
+    /* 原站这一格显示的是「模型名（渠道名）」；我们只有一个渠道，标「当前渠道」 */
+    $("#imgModel").innerHTML = list.length
+      ? list.map(m=>`<option value="${m}"${m===cur?" selected":""}>${esc(m===cur ? m+"（当前渠道）" : m)}</option>`).join("")
+      : `<option value="">（未配置生图模型）</option>`;
+  }
+
+  const cfg = SHOTCFG[S.platform][S.kind];
+  const all = SHOTS_BY_KIND[S.kind].map((id,i)=>({id, name: PLATFORMS[S.platform].shots[i] || SHOT_CN[id] || id}));
+  const maxN = Math.min(cfg.max, all.length);
+  const n = Math.max(cfg.min, Math.min(maxN, S.selectedShotIds.filter(id=>all.some(x=>x.id===id)).length));
+  $("#shotNum").textContent = n + " 张";
+  const rng = $("#shotRange"); rng.min = cfg.min; rng.max = maxN; rng.value = n;
+  $("#shotChips").innerHTML = all.map(s=>`<button class="chip${S.selectedShotIds.includes(s.id)?" on":""}" data-shot="${s.id}">${S.selectedShotIds.includes(s.id)?"✓ ":""}${esc(s.name)}</button>`).join("");
+  $("#shotChips").querySelectorAll("[data-shot]").forEach(b=>b.onclick = ()=>{
+    const id = b.dataset.shot;
+    const on = S.selectedShotIds.includes(id);
+    if (on){ if (S.selectedShotIds.length > cfg.min) S.selectedShotIds = S.selectedShotIds.filter(x=>x!==id); else toast(`最少 ${cfg.min} 张`); }
+    else { if (S.selectedShotIds.length < maxN) S.selectedShotIds = S.selectedShotIds.concat([id]); else toast(`最多 ${maxN} 张`); }
+    renderPanel();
+  });
+  rng.oninput = ()=>{
+    const k = Number(rng.value);
+    S.selectedShotIds = all.slice(0,k).map(x=>x.id);
+    renderPanel();
+  };
+
+  renderDrops();
+  $("#useStyle").classList.toggle("on", S.useStyleReferences);
+  $("#styleWrap").hidden = !S.useStyleReferences;
+
+  /* 原版行为：没上传产品图时，底部两个主按钮是 disabled 的（实测 disabled=true） */
+  {
+    const ready = S.products.length > 0 && !S.busy;
+    ["#analyzeBtn","#directBtn"].forEach(sel=>{
+      const b = $(sel); if (!b) return;
+      b.disabled = !ready;
+      b.title = ready ? "" : (S.products.length ? "处理中…" : "请先添加产品图");
+    });
+  }
+}
+function renderDrops(){
+  const mk = (kind)=>{
+    const list = kind === "product" ? S.products : S.styleReferences;
+    const drop = kind === "product" ? $("#prodDrop") : $("#styleDrop");
+    const add = kind === "product" ? $("#prodAdd") : $("#styleAdd");
+    const empty = kind === "product" ? $("#prodEmpty") : $("#styleEmpty");
+    drop.querySelectorAll(".thumb").forEach(t=>t.remove());
+    list.forEach((src,i)=>{
+      const d = document.createElement("div"); d.className = "thumb";
+      d.innerHTML = '<img src="'+src+'"><span class="no'+(kind==="product"&&i===0?" main":"")+'">'+(kind==="product"&&i===0?"主体":String(i+1).padStart(2,"0"))+'</span><button class="x">✕</button>';
+      d.querySelector(".x").onclick = ev=>{
+        ev.stopPropagation();
+        if (kind === "product") S.products = S.products.filter((_,j)=>j!==i);
+        else S.styleReferences = S.styleReferences.filter((_,j)=>j!==i);
+        renderDrops(); renderPanel();
+      };
+      drop.insertBefore(d, add.nextSibling);
+    });
+    empty.hidden = list.length > 0;
+    if (kind === "product") $("#prodCnt").textContent = list.length + "/5";
+    else $("#styleCnt").textContent = list.length + "/3 · 可选";
+  };
+  mk("product"); mk("style");
+}
+/* addFiles() 定义在 PART 10（文件上传）里，此处不再重复定义 */
+
+/* ---- 步骤条 ---- */
+function renderSteps(){
+  const order = {setup:0, styles:1, plan:2, generating:3, results:3};
+  const cur = order[S.step];
+  $("#steps").innerHTML = STEPS.map((s,i)=>{
+    const cls = i === cur ? "on" : (i < cur ? "done" : "");
+    return `<div class="step ${cls}"><span class="num">${i < cur ? "✓" : "0"+(i+1)}</span><span>${s.label}</span></div>`;
+  }).join("");
+}
+function render(){ renderSteps(); renderPanel(); renderStage(); renderCfgDot(); }
+
+/* ---- 右侧舞台 ---- */
+function renderStage(){
+  const el = $("#stage");
+  if (S.step === "setup"){ el.innerHTML = stageEmpty(); bindStage(); return; }
+  if (S.step === "styles"){ el.innerHTML = stageStyles(); bindStage(); return; }
+  if (S.step === "plan"){ el.innerHTML = stagePlans(); bindStage(); return; }
+  if (S.step === "generating"){ el.innerHTML = stageGenerating(); bindStage(); return; }
+  el.innerHTML = stageResults(); bindStage();
+}
+function hero(eyebrow, title, desc, back){
+  return `<div class="hero"><div><div class="eb">${esc(eyebrow)}</div><h2>${esc(title)}</h2><p>${esc(desc)}</p></div>
+    ${back ? '<button class="linkbtn" data-act="back">← 返回</button>' : ""}</div>`;
+}
+function stageEmpty(){
+  const ok = S.products.length > 0;
+  return `<div class="empty-stage">
+    <div class="ic">⚡</div>
+    <h2>开始创建商品套图</h2>
+    <p>上传产品图并填写商品信息后，平台会根据商品和需求给出适配平台的视觉方向。</p>
+    <div class="maingly" style="width:360px;margin-top:22px">
+      <button class="primary" data-act="analyze"${ok&&!S.busy?"":" disabled"}>${ok?"分析商品并生成视觉方向":"请先添加产品图"}</button>
+      <button data-act="direct"${ok&&!S.busy?"":" disabled"}>直出成果</button>
+    </div></div>`;
+}
+function stageLoading(title, desc){
+  return `<div class="empty-stage"><div class="spin"></div><h2 style="font-size:17px">${esc(title)}</h2><p>${esc(desc||"")}</p></div>`;
+}
+function summaryCard(sm){
+  if (!sm || (!sm.category && !sm.facts && !sm.qualityTier && !(sm.uncertainItems||[]).length && !(sm.riskFlags||[]).length)) return "";
+  const risks = (sm.riskFlags||[]).map(t=>{
+    const m = /^\s*\[(高|中|低)\]\s*/.exec(t);
+    const lv = m ? (m[1]==="高"?"high":m[1]==="低"?"low":"mid") : "mid";
+    return {lv, label:m?m[1]:"中", text: m ? t.slice(m[0].length) : t};
+  });
+  const rows = [["用途",(sm.intendedUse||[]).join("、")],["适用场景",(sm.allowedScenes||[]).join("、")],["禁止场景",(sm.forbiddenScenes||[]).join("、")],["可核验事实",sm.facts]];
+  return `<div class="summary">
+    <div class="tags">
+      <span style="font-weight:600">商品理解</span>
+      ${sm.category?`<span class="tag">${esc(sm.category)}${sm.productType?" · "+esc(sm.productType):""}</span>`:""}
+      ${sm.qualityTier?`<span class="tag${sm.qualityTier==="premium"?" gold":""}">${esc(TIER_CN[sm.qualityTier]||sm.qualityTier)}</span>`:""}
+      ${sm.confidence?`<span style="font-size:11px;color:var(--ink-3)">判断把握：${esc(sm.confidence)}</span>`:""}
+    </div>
+    <div class="cols">
+      ${[["材质表现",sm.material],["工艺细节",sm.craftsmanship],["款式设计",sm.designStyle]].filter(x=>x[1]).map(([k,v])=>`<div><div class="k">${k}</div><p>${esc(v)}</p></div>`).join("")}
+    </div>
+    ${sm.tierRationale?`<p style="margin-top:12px"><b>定位依据：</b>${esc(sm.tierRationale)}</p>`:""}
+    ${sm.qualityTier?`<p style="margin-top:4px;font-size:11px;color:var(--ink-3)">视觉定位用于拍摄策略；无法从图片确认的材质、工艺与价格不作为商品事实。</p>`:""}
+    ${((sm.uncertainItems||[]).length || risks.length) ? `<div class="detail ${((sm.uncertainItems||[]).length&&risks.length)?"two":""}">
+      ${(sm.uncertainItems||[]).length?`<div><div class="hd unc">待确认</div><ul class="unc">${sm.uncertainItems.map(x=>`<li>· ${esc(x)}</li>`).join("")}</ul></div>`:""}
+      ${risks.length?`<div><div class="hd">风险提示</div><ul>${risks.map(r=>`<li class="risk-${r.lv}"><span style="font-weight:600">[${r.label}]</span> ${esc(r.text)}</li>`).join("")}</ul></div>`:""}
+    </div>`:""}
+    <details><summary>用途与可核验事实</summary><div style="margin-top:8px">${rows.filter(x=>x[1]).map(([k,v])=>`<p><b>${k}：</b>${esc(v)}</p>`).join("")}</div></details>
+  </div>`;
+}
+function errBox(retryAct){
+  if (S.plannerStatus === "model") return "";
+  return `<div class="warnbox"><span>文本模型未返回可用结果${S.plannerError?"："+esc(S.plannerError):""}</span>
+    <button class="linkbtn" data-act="${retryAct}">重新生成</button></div>`;
+}
+function stageStyles(){
+  if (S.busy && !S.styles.length) return stageLoading("正在理解商品", S.progressLabel || "正在分析产品图、用户需求、平台策略和可选风格参考图，请等待…");
+  if (!S.styles.length) return `<div>${hero("视觉方向","暂未生成视觉方向","文本模型没有返回可用结果。请检查模型配置后重新分析。",true)}${errBox("analyze")}</div>`;
+  return `<div>
+    ${hero("视觉方向","选择视觉方向","以下方向基于产品理解生成，选择后再细化每一张图的镜头方案。",true)}
+    ${errBox("analyze")}
+    ${summaryCard(S.plannerSummary)}
+    <div class="dirs">${S.styles.map(s=>`<button class="dir${S.selectedStyle&&S.selectedStyle.id===s.id?" sel":""}" data-dir="${esc(s.id)}">
+      <div class="top"><div><div class="nm">${esc(s.name)}</div><div class="pos">${esc(s.positioning)}</div></div>
+      <span style="color:var(--orange);font-size:16px">${S.selectedStyle&&S.selectedStyle.id===s.id?"✓":"→"}</span></div>
+      <div class="kw">${(s.keywords||[]).map(k=>`<span>${esc(k)}</span>`).join("")}</div>
+      <p class="rat">${esc(s.rationale)}</p>
+      <span class="mood">${esc(s.mood)}</span></button>`).join("")}</div>
+    <div class="callout"><div><div class="t1">请选择一个方向继续</div><div class="t2">不满意当前结果？可以换一组完全不同的视觉方向。</div></div>
+      <button class="btn" data-act="regen">↻ 换一组视觉方向</button></div></div>`;
+}
+function stagePlans(){
+  if (S.busy && !S.plans.length) return stageLoading("正在编排逐张方案", S.progressLabel || "正在将视觉方向拆解为每张图的场景、镜头和卖点，请等待…");
+  if (!S.plans.length) return `<div>${hero("逐张方案","暂未生成逐张方案","请重新尝试编排，完成后才能开始图片生成。",true)}${errBox("replan")}</div>`;
+  return `<div>
+    ${hero("逐张方案",`确认逐张出图方案 · ${S.plans.length} 张`,`${PLATFORMS[S.platform].label} · ${S.selectedStyle?S.selectedStyle.name:"已选视觉方向"}`,true)}
+    ${summaryCard(S.plannerSummary)}
+    <div class="planbar"><span>每张方案独立生成，可点击编辑后再调整。</span>
+      <span><button class="linkbtn" data-act="replan">↻ 重新编排逐张方案</button>
+      <button class="linkbtn" data-act="allprompt">查看全部 Prompt</button></span></div>
+    <div class="plans">${S.plans.map((p,i)=>planCard(p,i)).join("")}</div>
+    <div class="planbar" style="border-bottom:none;border-top:1px solid var(--border);margin-top:18px;padding-top:14px">
+      <span style="color:var(--ink-4)">确认后将逐张生成，并持续保存进度。</span>
+      <button class="btn primary" data-act="generate"${S.busy?" disabled":""}>⚡ 确认方案并生成</button></div></div>`;
+}
+function planCard(p,i){
+  const open = S.promptEdit["@" + p.id] === "open";
+  const noText = !textAllowed(p, S.platform, S.artworkLanguage) || p.textEnabled === false;
+  const fields = [["scene","场景"],["action","动作"],["camera","镜头"],["composition","构图"],["layout","版式与留白"],["headline","卖点标题"],["subheadline","副标题"]];
+  return `<article class="plan">
+    <div class="ph"><span class="idx">${String(i+1).padStart(2,"0")}</span>
+      <div style="min-width:0;flex:1"><div class="nm">${esc(p.name)}</div><div class="sn">${esc(p.scene||"")} · ${esc(p.composition||"")}</div></div>
+      <button class="linkbtn" data-edit="${i}">✎</button></div>
+    <div class="tags">${p.visualMode?`<span>${esc(MODE_CN[p.visualMode]||p.visualMode)}</span>`:""}${noText?`<span>无字画面</span>`:""}</div>
+    <div class="sell"><b>卖点：</b>${noText?"无画面文字":esc(p.headline||"无画面文字")}</div>
+    ${p.promptStale?`<div class="stale">Prompt 与最新方案不一致，可在 Prompt 弹窗中恢复自动 Prompt</div>`:""}
+    ${open?`<div class="edit">
+      <div class="row" style="flex-wrap:wrap">
+        <select data-f="visualMode" data-i="${i}" style="width:110px">${Object.entries(MODE_CN).map(([k,v])=>`<option value="${k}"${k===p.visualMode?" selected":""}>${v}</option>`).join("")}</select>
+        <button class="linkbtn" data-tg="${i}"${textAllowed(p,S.platform,S.artworkLanguage)?"":" disabled"}>${p.textEnabled===false?"无字":"有字"}</button>
+      </div>
+      ${fields.map(([k,label])=>`<label><span>${label}</span><textarea rows="2" data-f="${k}" data-i="${i}">${esc(p[k]||"")}</textarea></label>`).join("")}
+      <button class="linkbtn" data-revise="${i}">✨ 平台修改本条</button>
+    </div>`:""}</article>`;
+}
+function stageGenerating(){
+  const ok = S.results.filter(r=>r.status==="success").length;
+  return `<div class="empty-stage"><div class="spin"></div>
+    <h2 style="font-size:17px">正在制作商品套图</h2>
+    <p>${esc(S.progressLabel||"图片模型准备中，请等待…")}</p>
+    <div class="progress"><i style="width:${S.progress}%"></i></div>
+    <div style="margin-top:8px;display:flex;justify-content:space-between;width:100%;max-width:560px;font-size:11px;color:var(--ink-4)">
+      <span>${ok} / ${S.results.length} 张已完成</span><span>${S.progress}%</span></div></div>`;
+}
+function stageResults(){
+  const ok = S.results.filter(r=>r.status==="success"&&r.url).length;
+  const failed = S.results.length - ok;
+  const preset = SHOTCFG[S.platform][S.kind];
+  return `<div>
+    <div class="hero"><div>
+      <div class="eb" style="color:var(--green)">STEP 3 / OUTPUT</div>
+      <h2>${esc(PLATFORMS[S.platform].label)} · ${esc(kindLabel())}已完成</h2>
+      <p>${ok} 张生成成功${failed?`，${failed} 张需要重试`:""} · ${esc(preset.ratio)} · ${esc(preset.size)}</p>
+      ${S.autoSelectedStyle&&S.selectedStyle?`<div style="margin-top:10px;font-size:12px;color:var(--ink-3)"><div>平台自动采用：${esc(S.selectedStyle.name)}</div>${S.autoSelectionReason?`<div style="margin-top:4px">选择理由：${esc(S.autoSelectionReason)}</div>`:""}</div>`:""}
+    </div><div class="row" style="flex-wrap:wrap">
+      <button class="btn primary" data-act="newtask">新建一套</button>
+      ${failed?`<button class="btn" data-act="retryfail">重试全部失败（${failed}）</button>`:""}
+      <button class="btn" data-act="back">回到方案</button>
+      <button class="btn" data-act="dlall"${ok?"":" disabled"}>⬇ 下载全部</button>
+    </div></div>
+    ${ok?`<div class="statgrid">
+      <div class="stat"><div class="k">已完成</div><div class="v ok">${ok} 张</div></div>
+      <div class="stat"><div class="k">平台</div><div class="v">${esc(PLATFORMS[S.platform].label)}</div></div>
+      <div class="stat"><div class="k">比例</div><div class="v">${esc(preset.ratio)}</div></div>
+      <div class="stat"><div class="k">生图模型</div><div class="v" style="font-size:12px">${esc(CFG.image.model)}</div></div></div>`:""}
+    <div class="results">${S.results.map((r,i)=>resultCard(r,i)).join("")}</div></div>`;
+}
+function resultCard(r,i){
+  const ratio = (r.ratio||"1:1").replace(":"," / ");
+  const noText = !textAllowed(r.plan, S.platform, S.artworkLanguage) || r.plan.textEnabled === false;
+  return `<article class="rcard">
+    <div class="canvas" style="aspect-ratio:${ratio}">
+      ${r.url?`<img src="${r.url}">`:`<div class="fail">${r.status==="failed"?esc(r.error||"生成失败"):"等待生成"}</div>`}
+      <span class="idx">${String(i+1).padStart(2,"0")} · ${esc(r.plan.name)}</span>
+      ${r.editing?`<div class="working"><span class="spin" style="width:14px;height:14px;border-width:2px"></span>图片模型处理中…</div>`:""}
+      ${r.variants&&r.variants.length>1?`<div class="vars">${r.variants.map((v,k)=>`<button class="${v.id===r.activeVariantId?"on":""}" data-var="${i}:${k}">${k+1}</button>`).join("")}</div>`:""}
+    </div>
+    <div class="body"><div class="nm">${esc(r.plan.headline||r.plan.name)}</div>
+      <div class="sn">${esc(r.plan.scene||"")} · ${esc(r.plan.composition||"")}</div>
+      ${r.error&&r.status==="failed"?`<div class="err">${esc(r.error)}</div>`:""}
+      <div class="acts"><span>
+        <button class="linkbtn" data-redo="${i}"${r.editing?" disabled":""}>重做</button>
+        <button class="linkbtn" data-rw="${i}"${r.editing?" disabled":""}>改词重做</button>
+        <button class="linkbtn" data-tg2="${i}"${r.editing||noText?" disabled":""}>${r.plan.textEnabled===false?"显示文字":"去字"}</button>
+      </span>
+      ${r.url?`<button class="linkbtn" data-dl="${i}"${r.editing?" disabled":""}>下载</button>`:""}</div></div></article>`;
+}
+
+/* ---- 绑定 ---- */
+function bindStage(){
+  const el = $("#stage");
+  el.querySelectorAll("[data-act]").forEach(b=>b.onclick = ()=>{
+    const a = b.dataset.act;
+    if (a === "analyze") analyze(false);
+    if (a === "direct") analyze(true);
+    if (a === "regen") { S.priorStyles = S.styles; S.styleAttempt++; analyze(false); }
+    if (a === "replan") plan();
+    if (a === "back") { S.step = (S.step === "results") ? "plan" : (S.step === "plan" ? "styles" : "setup"); render(); }
+    if (a === "allprompt") openPrompts();
+    if (a === "generate") generateAll();
+    if (a === "newtask") newTask();
+    if (a === "retryfail") retryFailed();
+    if (a === "dlall") S.results.forEach((r,i)=>{ if(r.url) setTimeout(()=>downloadUrl(r.url, String(i+1).padStart(2,"0")+"-"+r.plan.name), i*350); });
+  });
+  el.querySelectorAll("[data-dir]").forEach(b=>b.onclick = ()=>{
+    const s = S.styles.find(x=>x.id === b.dataset.dir); if (s) plan(null, s, "");
+  });
+  el.querySelectorAll("[data-edit]").forEach(b=>b.onclick = ()=>{
+    const i = Number(b.dataset.edit), key = "@" + S.plans[i].id;
+    S.promptEdit[key] = S.promptEdit[key] === "open" ? "" : "open"; renderStage(); bindStage();
+  });
+  el.querySelectorAll("[data-f]").forEach(f=>f.onchange = ()=>{
+    const i = Number(f.dataset.i), k = f.dataset.f;
+    S.plans[i][k] = f.value;
+    S.plans[i] = buildPlan(S.plans[i], i, S.selectedStyle);
+    renderStage(); bindStage();
+  });
+  el.querySelectorAll("[data-tg]").forEach(b=>b.onclick = ()=>{
+    const i = Number(b.dataset.tg);
+    S.plans[i].textEnabled = S.plans[i].textEnabled === false;
+    S.plans[i] = buildPlan(S.plans[i], i, S.selectedStyle);
+    renderStage(); bindStage();
+  });
+  el.querySelectorAll("[data-revise]").forEach(b=>b.onclick = ()=>{ toast("「平台修改本条」在原版走一次额外的文本模型调用，本副本暂未接（可先用「改词重做」替代）"); });
+  el.querySelectorAll("[data-redo]").forEach(b=>b.onclick = ()=>redoOne(Number(b.dataset.redo), null));
+  el.querySelectorAll("[data-rw]").forEach(b=>b.onclick = ()=>openRewrite(Number(b.dataset.rw)));
+  el.querySelectorAll("[data-tg2]").forEach(b=>b.onclick = ()=>{ const i = Number(b.dataset.tg2); toggleText(i, S.results[i].plan.textEnabled === false); });
+  el.querySelectorAll("[data-dl]").forEach(b=>b.onclick = ()=>{ const i = Number(b.dataset.dl); downloadUrl(S.results[i].url, String(i+1).padStart(2,"0")+"-"+S.results[i].plan.name); });
+  el.querySelectorAll("[data-var]").forEach(b=>b.onclick = ()=>{
+    const [i,k] = b.dataset.var.split(":").map(Number); const r = S.results[i];
+    const v = r.variants[k]; if (!v) return;
+    r.activeVariantId = v.id; r.url = v.url; r.plan = Object.assign({}, r.plan, {prompt:v.prompt});
+    renderStage(); bindStage();
+  });
+}
+async function retryFailed(){
+  if (!hasImage()){ toast("请先在「⚙ 渠道配置」里填生图模型"); return; }
+  S.busy = true; if (!S.results.some(r=>r.status!=="success")) return;
+  const refs = imgDataUrls();
+  for (let i=0;i<S.results.length;i++){
+    const r = S.results[i]; if (r.status === "success") continue;
+    r.status = "running"; r.error = ""; renderStage(); bindStage();
+    try{ const url = await callImage(r.plan.prompt, refs, r.ratio, S.resolution); commitResult(r, url, r.plan, true); r.status = "success"; }
+    catch(e){ r.status = "failed"; r.error = apiErr(e); }
+  }
+  S.busy = false; renderStage(); bindStage();
+}
+
+/* ---- 弹窗 ---- */
+let rewriteIdx = null;
+function openRewrite(i){
+  rewriteIdx = i; const p = S.results[i].plan;
+  $("#rwTitle").textContent = "编辑提示词并重做 · " + p.name;
+  $("#rwText").value = p.prompt || "";
+  $("#rwMask").classList.add("on");
+}
+$("#rwOk").onclick = ()=>{
+  const txt = $("#rwText").value;
+  if (!txt.trim()) return toast("Prompt 不能为空");
+  const i = rewriteIdx; $("#rwMask").classList.remove("on");
+  redoOne(i, txt);
+};
+function openPrompts(){
+  $("#pmTitle").textContent = `编辑全部 Prompt · ${S.plans.length} 张`;
+  $("#pmBody").innerHTML = S.plans.map((p,i)=>`<div class="devcard">
+    <h4>${String(i+1).padStart(2,"0")} · ${esc(p.name)}</h4>
+    <textarea rows="8" data-pm="${i}">${esc(p.prompt||"")}</textarea>
+    <div class="row" style="justify-content:flex-end;margin-top:8px">
+      <button class="linkbtn" data-pmc="${i}">复制本张</button>
+      <button class="linkbtn" data-pmr="${i}">恢复自动 Prompt</button>
+      <button class="linkbtn" data-pms="${i}" style="color:var(--orange-2)">保存本张</button></div></div>`).join("");
+  $("#pmBody").querySelectorAll("[data-pmc]").forEach(b=>b.onclick = ()=>{
+    const i = Number(b.dataset.pmc); copyText($("#pmBody").querySelector(`[data-pm="${i}"]`).value, "本张 Prompt 已复制");
+  });
+  $("#pmBody").querySelectorAll("[data-pms]").forEach(b=>b.onclick = ()=>{
+    const i = Number(b.dataset.pms);
+    S.plans[i].scenePrompt = $("#pmBody").querySelector(`[data-pm="${i}"]`).value;
+    S.plans[i].promptSource = "manual"; S.plans[i].promptStale = false;
+    S.plans[i] = buildPlan(S.plans[i], i, S.selectedStyle);
+    toast("本张 Prompt 已保存"); renderStage(); bindStage();
+  });
+  $("#pmBody").querySelectorAll("[data-pmr]").forEach(b=>b.onclick = ()=>{
+    const i = Number(b.dataset.pmr);
+    S.plans[i].scenePrompt = ""; S.plans[i].promptSource = "generated"; S.plans[i].promptStale = false;
+    S.plans[i] = buildPlan(S.plans[i], i, S.selectedStyle);
+    $("#pmBody").querySelector(`[data-pm="${i}"]`).value = S.plans[i].prompt;
+    toast("已恢复自动 Prompt"); renderStage(); bindStage();
+  });
+  $("#pmMask").classList.add("on");
+}
+$("#pmBack").onclick = ()=>{
+  S.plans = S.plans.map((p,i)=>{ p.scenePrompt = ""; p.promptSource = "generated"; p.promptStale = false; return buildPlan(p,i,S.selectedStyle); });
+  toast("全部已恢复自动 Prompt"); openPrompts(); renderStage(); bindStage();
+};
+function copyText(t, okMsg){
+  navigator.clipboard.writeText(t).then(()=>toast(okMsg||"已复制"), ()=>toast("复制失败，请手动选择"));
+}
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick = ()=>$("#"+b.dataset.close).classList.remove("on"));
+document.querySelectorAll(".mask").forEach(m=>m.onclick = e=>{ if (e.target === m) m.classList.remove("on"); });
+
+/* ---- 开发透视 ---- */
+/* #devBtn 的开关绑定在 PART 11（要和弹窗一起开合） */
+document.querySelectorAll(".devtabs button").forEach(b=>b.onclick = ()=>{
+  DEV.tab = b.dataset.t; document.querySelectorAll(".devtabs button").forEach(x=>x.classList.toggle("on", x===b)); renderDev();
+});
+function fmtStylePrint(){ return S.selectedStyle ? JSON.stringify(S.selectedStyle, null, 2) : "（还没选视觉方向）"; }
+function renderDev(){
+  const el = $("#devBody");
+  if (!DEV.tab || DEV.tab === "rules"){
+    el.innerHTML = [
+      ["文本模型 System（SYS_VISUAL_DIRECTOR）", SYS_VISUAL_DIRECTOR],
+      ["商品理解 / 方向规则（YR · 5 条）", YR],
+      ["画面规则（BR · 5 条）", BR],
+      ["单镜头 JSON 契约（Tn）", TN_SCHEMA],
+      ["当前商品分析 summary（会进 Rs()）", JSON.stringify(S.plannerSummary, null, 2)],
+      ["当前选定视觉方向（会进「视觉风格完整要求」）", fmtStylePrint()]
+    ].map(([t,v])=>`<div class="devcard"><h4>${esc(t)}</h4><pre class="dev">${esc(v||"")}</pre></div>`).join("")
+      + `<div class="devcard"><h4>说明</h4><div class="devinfo">视觉方向与逐张方案的 <b>实际 User 全文</b>见「② 调用记录」；单张生图 prompt 可在「查看全部 Prompt」里看。</div></div>`;
+    return;
+  }
+  if (DEV.tab === "calls"){
+    if (!LOG.length){ el.innerHTML = `<div class="devcard"><div class="devinfo">本轮还没有模型调用。点「分析/生成视觉方案」后，这里会出现每一次请求。</div></div>`; return; }
+    el.innerHTML = LOG.map(r=>`<div class="devcard">
+      <h4>${esc(r.id)} · ${esc(r.fn)} · ${esc(r.model||"-")} · ${r.nImg} 张图 · ${r.ms||"…"}ms</h4>
+      ${r.imgs&&r.imgs.length?`<div class="devinfo"><b>随请求发出的图：</b></div><div class="devimgs">${r.imgs.map(i=>`<div class="devimg"><img src="${i.src||""}"><span>${esc(i.kind)}</span></div>`).join("")}</div>`:""}
+      ${r.sys?`<div class="devinfo" style="margin-top:8px"><b>System</b></div><pre class="dev">${esc(r.sys)}</pre>`:""}
+      ${r.user?`<div class="devinfo" style="margin-top:8px"><b>User</b></div><pre class="dev">${esc(r.user)}</pre>`:""}
+      <div class="devinfo" style="margin-top:8px"><b>返回（清洗前 raw）</b></div>
+      <pre class="dev">${esc(String(r.raw||"").slice(0,6000))}</pre>
+    </div>`).join("");
+    return;
+  }
+
+  /* ③ 附件清单 */
+  const groups = [["产品图", S.products], ["风格参考图", S.useStyleReferences ? S.styleReferences : []]];
+  el.innerHTML = groups.map(([t,list])=>`<div class="devcard"><h4>${esc(t)} · ${list.length} 张</h4>
+      ${list.length
+        ? `<div class="devimgs">${list.map((src,i)=>`<div class="devimg"><img src="${src}"><span>${(t==="产品图"&&i===0)?"主体":String(i+1).padStart(2,"0")}</span></div>`).join("")}</div>`
+        : `<div class="devinfo">无</div>`}
+    </div>`).join("")
+    + `<div class="devcard"><h4>参考图分工（Xt() 生成的原文）</h4><pre class="dev">${esc(Xt(S.products.length, S.styleReferences.length, S.useStyleReferences))}</pre></div>`
+    + `<div class="devcard"><h4>本次出图参数</h4><div class="devinfo">
+        <div>平台：<b>${esc(PLATFORMS[S.platform].label)}</b>　类别：<b>${esc(kindLabel())}</b>　文字语言：<b>${esc(LANG_CN[S.artworkLanguage])}</b></div>
+        <div>比例：<b>${esc(SHOTCFG[S.platform][S.kind].ratio)}</b>　基础尺寸：<b>${esc(SHOTCFG[S.platform][S.kind].size)}</b>　档位：<b>${esc(S.resolution)}</b></div>
+        <div>size 处理：<b>${CFG.image.autoSize ? "按比例自动映射" : "不带 size，由渠道决定"}</b>　并发上限：<b>${Math.max(1, Math.min(MAX_CONC, S.concurrency))}</b></div>
+        <div>文本模型：<b>${esc(CFG.text.model || "未配置")}</b>　生图模型：<b>${esc(CFG.image.model || "未配置")}</b></div>
+      </div></div>`;
+}
+
+/* ---- 渠道状态角标 ---- */
+function renderCfgDot(){
+  const d = $("#cfgDot"); if (!d) return;
+  const t = hasText(), i = hasImage();
+  d.textContent = t && i ? "渠道已配置" : t ? "缺生图渠道" : i ? "缺文本渠道" : "渠道未配置";
+  d.title = "文本：" + (CFG.text.model || "未配置") + "　生图：" + (CFG.image.model || "未配置");
+}
+
+/* ============================================================================
+   PART 9 · 渠道配置弹窗
+   ============================================================================ */
+function openCfg(){
+  $("#tBase").value  = CFG.text.base  || "";
+  $("#tModel").value = CFG.text.model || "";
+  $("#tKey").value   = CFG.text.key   || "";
+  $("#iFormat").value = CFG.image.format || "openai";
+  $("#iBase").value  = CFG.image.base  || "";
+  $("#iModel").value = CFG.image.model || "";
+  $("#iKey").value   = CFG.image.key   || "";
+  $("#iAutoSize").checked = CFG.image.autoSize !== false;
+  $("#cfgMask").classList.add("on");
+}
+$("#cfgBtn").onclick = openCfg;
+
+document.querySelectorAll("[data-preset]").forEach(b=>b.onclick = ()=>{
+  const p = PRESETS[b.dataset.preset]; if (!p) return;
+  $("#tBase").value = p.tBase; $("#tModel").value = p.tModel;
+  toast("已填入 " + p.tModel + "，别忘了填 API Key");
+});
+
+$("#cfgSave").onclick = ()=>{
+  CFG.text  = {base:$("#tBase").value.trim(),  model:$("#tModel").value.trim(), key:$("#tKey").value.trim()};
+  CFG.image = {format:$("#iFormat").value, base:$("#iBase").value.trim(), model:$("#iModel").value.trim(),
+               key:$("#iKey").value.trim(), autoSize:$("#iAutoSize").checked};
+  saveCfg(); $("#cfgMask").classList.remove("on"); render();
+  toast("配置已保存（本机 localStorage，前缀 " + CFG_KEY + "，不与里子版互相覆盖）");
+};
+
+$("#cfgTest").onclick = async ()=>{
+  const btn = $("#cfgTest"), old = btn.textContent;
+  btn.disabled = true; btn.textContent = "测试中…";
+  const bak = JSON.parse(JSON.stringify(CFG.text));
+  CFG.text = {base:$("#tBase").value.trim(), model:$("#tModel").value.trim(), key:$("#tKey").value.trim()};
+  try{
+    const out = await callChat([{role:"system",content:"你是连通性测试助手。"},{role:"user",content:"只回复两个字：可用"}], {fn:"渠道连通性测试"});
+    toast("文本模型可用 · 返回：" + String(out).slice(0,40));
+  }catch(e){
+    toast("测试失败：" + apiErr(e));
+  }finally{
+    CFG.text = bak; btn.disabled = false; btn.textContent = old;
+    if (DEV.on) renderDev();
+  }
+};
+
+$("#devExport").onclick = exportLog;
+
+/* ============================================================================
+   PART 10 · 主题 / 新建任务 / 文件上传
+   ============================================================================ */
+$("#themeBtn").onclick = ()=>{
+  const cur = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  const next = cur === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", next);
+  try{ localStorage.setItem(CFG_KEY + "_theme", next); }catch(e){}
+};
+
+function resetRun(){
+  S.step = "setup"; S.styles = []; S.selectedStyle = null;
+  S.plans = []; S.results = []; S.plannerSummary = {};
+  S.plannerError = ""; S.plannerStatus = "model";
+  S.busy = false; S.progress = 0; S.progressLabel = "";
+  S.promptEdit = {}; S.priorStyles = []; S.styleAttempt = 0;
+  S.autoSelectedStyle = false; S.autoSelectionReason = "";
+}
+function newTask(){
+  const keep = {
+    platform:S.platform, kind:S.kind, resolution:S.resolution, concurrency:S.concurrency,
+    artworkLanguage:S.artworkLanguage, creative:S.creative,
+    products:S.products.slice(), styleReferences:S.styleReferences.slice(),
+    useStyleReferences:S.useStyleReferences
+  };
+  resetRun(); Object.assign(S, keep);
+  const cfg = SHOTCFG[S.platform][S.kind];
+  const all = SHOTS_BY_KIND[S.kind].map((id,i)=>({id, name: PLATFORMS[S.platform].shots[i] || SHOT_CN[id] || id}));
+  const maxN = Math.min(cfg.max, all.length);
+  S.selectedShotIds = all.slice(0, Math.max(cfg.min, Math.min(maxN, cfg.count))).map(x=>x.id);
+  render(); toast("已新建任务（产品图与平台设置已保留）");
+}
+$("#newTaskBtn").onclick = newTask;
+
+/* ---- 左栏折叠 ---- */
+document.querySelectorAll("aside .box").forEach(box=>{
+  const btn = box.querySelector(".fold"), body = box.querySelector(".body");
+  if (!btn || !body) return;
+  const openGlyph = btn.textContent;
+  btn.onclick = ()=>{
+    if (body.hasAttribute("hidden")){ body.removeAttribute("hidden"); btn.textContent = openGlyph; }
+    else { body.setAttribute("hidden",""); btn.textContent = "▸"; }
+  };
+});
+
+/* ---- 图片上传：点击 / 拖放 / Ctrl+V ---- */
+let lastDropKind = "product";
+function addFiles(kind, files){
+  const limit = kind === "product" ? 5 : 3;
+  const room = Math.max(0, limit - (kind === "product" ? S.products.length : S.styleReferences.length));
+  if (!room){ toast((kind === "product" ? "产品图" : "风格参考图") + "最多 " + limit + " 张"); return; }
+  const fs = Array.from(files).slice(0, room);
+  if (!fs.length) return;
+  fs.forEach(f=>{
+    const r = new FileReader();
+    r.onload = ev=>{
+      if (kind === "product"){ if (S.products.length < limit) S.products.push(ev.target.result); }
+      else { if (S.styleReferences.length < limit) S.styleReferences.push(ev.target.result); }
+      renderDrops(); renderPanel();
+    };
+    r.readAsDataURL(f);
+  });
+  if (files.length > room) toast("已达上限，仅接收 " + room + " 张");
+}
+
+/* 上传区：.drop 里那块透明的 #prodFile / #styleFile 就是点击入口（原生，不靠 JS 触发） */
+[["product","#prodFile","#prodDrop"],["style","#styleFile","#styleDrop"]].forEach(([kind,fileSel,dropSel])=>{
+  const input = $(fileSel), drop = $(dropSel);
+  input.onchange = ()=>{
+    lastDropKind = kind;
+    if (input.files && input.files.length) addFiles(kind, input.files);
+    input.value = "";            /* 复位，保证同一张图能连续再选 */
+  };
+  ["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.add("hot"); }));
+  ["dragleave","dragend"].forEach(ev=>drop.addEventListener(ev, e=>{ e.preventDefault(); drop.classList.remove("hot"); }));
+  drop.addEventListener("drop", e=>{
+    e.preventDefault(); drop.classList.remove("hot"); lastDropKind = kind;
+    const fs = Array.from((e.dataTransfer && e.dataTransfer.files) || []).filter(f=>/^image\//i.test(f.type));
+    if (fs.length) addFiles(kind, fs); else toast("没有识别到图片文件");
+  });
+});
+
+/* 兜底：图片拖到虚线框以外时，别让浏览器直接把图片当页面打开 */
+window.addEventListener("drop", e=>{
+  if (!e.target.closest || !e.target.closest(".drop")){
+    const fs = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+    if (fs.length) toast("请把图片拖到虚线框「产品图 / 风格参考图」里");
+  }
+}, true);
+["dragover","drop"].forEach(ev=>window.addEventListener(ev, e=>e.preventDefault()));
+
+document.addEventListener("paste", e=>{
+  const items = (e.clipboardData && e.clipboardData.items) || null;
+  if (!items) return;
+  const fs = [];
+  for (let i=0;i<items.length;i++){
+    const it = items[i];
+    if (it.type && it.type.indexOf("image/") === 0){ const f = it.getAsFile(); if (f) fs.push(f); }
+  }
+  if (!fs.length) return;
+  e.preventDefault();
+  const kind = (lastDropKind === "style" && S.useStyleReferences) ? "style" : "product";
+  addFiles(kind, fs); toast("已从剪贴板粘贴到" + (kind === "product" ? "产品图" : "风格参考图"));
+});
+
+async function readClipboardImage(kind){
+  if (!navigator.clipboard || !navigator.clipboard.read){ toast("此浏览器不支持读剪贴板，请直接 Ctrl+V 粘贴"); return; }
+  try{
+    const items = await navigator.clipboard.read();
+    const fs = [];
+    for (const it of items){
+      const t = (it.types || []).find(x=>x.indexOf("image/") === 0);
+      if (t) fs.push(new File([await it.getType(t)], "clipboard.png", {type:t}));
+    }
+    if (!fs.length){ toast("剪贴板里没有图片"); return; }
+    lastDropKind = kind; addFiles(kind, fs);
+  }catch(e){ toast("读取剪贴板失败：" + apiErr(e)); }
+}
+$("#prodClip").onclick  = ()=>readClipboardImage("product");
+$("#styleClip").onclick = ()=>readClipboardImage("style");
+
+/* ---- 左栏各控件 ---- */
+$("#useStyle").onclick = ()=>{
+  S.useStyleReferences = !S.useStyleReferences;
+  $("#useStyle").classList.toggle("on", S.useStyleReferences);
+  $("#styleWrap").hidden = !S.useStyleReferences;
+  if (S.plans.length){
+    S.plans = S.plans.map((p,i)=>buildPlan(p, i, S.selectedStyle));
+    toast("已切换风格参考图，逐张 Prompt 已按新参考重算");
+  }
+  render();
+};
+function onShotCtxChange(){
+  const cfg = SHOTCFG[S.platform][S.kind];
+  const all = SHOTS_BY_KIND[S.kind].map((id,i)=>({id, name: PLATFORMS[S.platform].shots[i] || SHOT_CN[id] || id}));
+  const maxN = Math.min(cfg.max, all.length);
+  S.selectedShotIds = all.slice(0, Math.max(cfg.min, Math.min(maxN, cfg.count))).map(x=>x.id);
+  if (S.plans.length) toast("平台或类别已变，逐张方案需重新编排");
+  render();
+}
+$("#platSel").onchange = ()=>{ S.platform = $("#platSel").value; onShotCtxChange(); };
+$("#kindSel").onchange = ()=>{ S.kind = $("#kindSel").value; onShotCtxChange(); };
+$("#langSel").onchange = ()=>{
+  S.artworkLanguage = $("#langSel").value;
+  if (S.plans.length) S.plans = S.plans.map((p,i)=>buildPlan(p, i, S.selectedStyle));
+  render();
+};
+$("#resSel").onchange  = ()=>{ S.resolution = $("#resSel").value; renderCfgDot(); };
+$("#concSel").onchange = ()=>{ S.concurrency = Number($("#concSel").value); };
+
+/* ---- 左栏两个主按钮 ---- */
+$("#analyzeBtn").onclick = ()=>analyze(false);
+$("#directBtn").onclick  = ()=>analyze(true);
+/* 图片模型下拉：可直接切换；只改模型名，渠道地址/密钥仍在「⚙ 渠道配置」里 */
+$("#imgModel").title = "选生图模型；模型能不能用取决于「⚙ 渠道配置」里的地址和密钥";
+$("#imgModel").onchange = ()=>{
+  CFG.image.model = $("#imgModel").value;
+  saveCfg();
+  const im = $("#iModel"); if (im) im.value = CFG.image.model;
+  renderCfgDot();
+  renderPanel();   /* 重算选项：「（当前渠道）」要跟着挪到新的这一项上 */
+  toast("生图模型已切到 " + (CFG.image.model || "未配置"));
+};
+
+/* ============================================================================
+   PART 11 · 开发透视的开关（按钮直接开/关整个弹窗）
+   ============================================================================ */
+function closeDev(){ DEV.on = false; $("#devBtn").classList.remove("on"); $("#devMask").classList.remove("on"); }
+$("#devBtn").onclick = ()=>{
+  DEV.on = !DEV.on;
+  $("#devBtn").classList.toggle("on", DEV.on);
+  if (DEV.on){ $("#devMask").classList.add("on"); renderDev(); }
+  else { $("#devMask").classList.remove("on"); }
+};
+document.querySelectorAll('[data-close="devMask"]').forEach(b=>b.onclick = closeDev);
+$("#devMask").onclick = e=>{ if (e.target === $("#devMask")) closeDev(); };
+
+/* ============================================================================
+   PART 12 · 初始化
+   ============================================================================ */
+function init(){
+  loadCfg();
+  try{
+    const t = localStorage.getItem(CFG_KEY + "_theme");
+    if (t) document.documentElement.setAttribute("data-theme", t);
+  }catch(e){}
+
+  /* 允许 ?platform=douyin&kind=carousel 直接带参打开，方便做对照实验 */
+  try{
+    const q = new URLSearchParams(location.search);
+    const p = q.get("platform"); if (p && PLATFORMS[p]) S.platform = p;
+    const k = q.get("kind"); if (k && SHOTCFG[S.platform][k]) S.kind = k;
+    const l = q.get("lang"); if (l && LANG_CN[l] !== undefined) S.artworkLanguage = l;
+  }catch(e){}
+
+  const cfg = SHOTCFG[S.platform][S.kind];
+  const all = SHOTS_BY_KIND[S.kind].map((id,i)=>({id, name: PLATFORMS[S.platform].shots[i] || SHOT_CN[id] || id}));
+  const maxN = Math.min(cfg.max, all.length);
+  S.selectedShotIds = all.slice(0, Math.max(cfg.min, Math.min(maxN, cfg.count))).map(x=>x.id);
+  S.concurrency = Math.max(1, Math.min(MAX_CONC, S.concurrency));
+
+  render();
+  console.log("[参照组] 复刻自 canvas.up8ai.com/ecom ｜ 文本模型:", CFG.text.model, "｜ 生图模型:", CFG.image.model);
+}
+init();
+</script>
+</body>
+</html>
+
+<!--
+================================================================================
+  本副本【未抄】的两项，以及原因（对应文件开头第 38-40 行的声明）
+--------------------------------------------------------------------------------
+  ① 任务历史持久化
+     原版：IndexedDB（任务库）+ BroadcastChannel（多标签页同步），顶栏可切历史任务、
+           刷新不丢、重开可续。
+     未抄原因：这是【存储层】而非【规则层】。参照组要对照的是"同样的规则提示词
+               + 我们自己的模型"出什么图，历史库不参与任何一次模型调用，
+               抄它只会增加出错面。顶栏留了「历史 · 未接」的角标，如实标注。
+
+  ② 下载整套 ZIP
+     原版：走 media-download 分块接口，服务端打 ZIP 回传。
+     未抄原因：本副本的图全部是 base64/直链的本地结果，「⬇ 下载全部」用浏览器
+               逐张下载即可达到同样效果，不需要服务端。原版的 ZIP 是因为它的图
+               存在服务端对象存储里，我们不存在这个问题。
+
+  ③ 「平台修改本条」（plan 卡片里的 ✨）
+     原版：点一次 → 用一次额外的文本模型调用，让模型按平台偏好改这一条镜头方案。
+     本副本：暂未接（点它会提示），可先用「改词重做」替代。这不影响 A/B 对照，
+             因为分析、编排、生图这三段主链路的 prompt 是逐字一致的。
+
+  ⭐ 一句话总结：规则层（system / 5+5 条规则 / JSON 契约 / 镜头表 / 提示词组装）
+     全部逐字抄齐；没抄的三处都在【存储与便利层】，不参与模型调用，不影响对照。
+================================================================================
+-->
